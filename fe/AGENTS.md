@@ -1,0 +1,67 @@
+# Frontend (Vue + Capacitor)
+
+A Vue 3 app, shipped to iOS and Android through Capacitor. Identification runs here: the app calls the **AI Provider** directly with the Traveler's own key, stored in secure storage on the device (ADR-0001, ADR-0002).
+
+The scaffold is still JavaScript. The target below is TypeScript, and new code is written to it.
+
+## Language and components
+
+- TypeScript in `strict` mode.
+- Components use `<script setup lang="ts">` and the Composition API.
+
+## Folders
+
+```
+src/
+  views/        route-level pages, which compose components and read stores
+  components/   every reusable component, in one flat folder
+  stores/       Pinia stores, one per domain concept (traveler.ts, captures.ts, sights.ts, guideLanguage.ts, …)
+  services/     plain TypeScript with no Vue or Pinia imports
+    ai/         one module per AI Provider behind a shared AiProvider interface
+    native/     wrappers around @capacitor/* plugins (camera, secure storage, Read Aloud)
+    identification.ts, wikidata.ts, slug.ts, …
+  api/          client.ts (fetch wrapper, auth) + types generated from be/openapi.json
+  i18n/         en.json, sl.json, …
+  styles/       global CSS (see Styling)
+```
+
+How the layers call each other:
+
+- Views and components read and act through stores.
+- Stores call services and `api/`.
+- Services hold no state.
+- Native features go through the `@capacitor/*` plugin wrappers in `services/native/`, never directly from a component.
+
+## API client and auth
+
+- `api/client.ts` knows nothing about Pinia. `main.ts` wires it to the traveler store with `configureAuth({ getAccessToken, refresh, onTokensChanged, onSignedOut })`.
+- Each request attaches the access token. On a 401, the client runs one shared refresh (concurrent 401s wait on the same one), retries the request once, and calls `onSignedOut` if that fails.
+- The access token lives only in the Pinia store. The refresh token lives in secure storage, and the app reads it at startup to refresh.
+- RFC 9457 problem responses become a typed `ApiError`. Its `type` is the i18n key for the message shown to the Traveler. AI Provider failures, such as a bad key or used-up quota, are reported as errors in the Traveler's **AI Connection**.
+- API types come from `openapi-typescript`. Regenerate them whenever `be/openapi.json` changes.
+
+## i18n
+
+- The **Guide Language** sets the app's own text as well as Descriptions and Read Aloud.
+- App text comes from hand-written JSON files in `i18n/`, falling back to English for any language without a file.
+
+## Styling
+
+- Styling is hand-written CSS with no framework.
+- Global files live in `src/styles/`, and `app.css` only `@import`s them in this order: `variables.css`, `reset.css`, `typography.css`, `layout.css`, `buttons.css`, `forms.css`, `feedback.css`, `utilities.css`.
+- Each file styles one family of elements. Add a new file for a new family.
+- Component-specific styles go in `<style scoped>`.
+- Colors, spacing, font sizes, radii, shadows and z-index come from `variables.css` custom properties.
+
+## Tests
+
+- **Unit tests** use Vitest on `services/` and stores. AI Provider and Wikidata calls are replaced with recorded real responses saved as JSON fixtures, so tests make no live AI calls.
+- **End-to-end tests** use Playwright against the web build, with the Go API running on a fresh database built from migrations plus a seed SQL file.
+  - AI Provider requests are intercepted with the recorded responses, so each test can force Identified, Unidentified or Unsupported.
+  - Tests describe flows in glossary language and select elements by role or visible text.
+  - Assert through the UI first. Check sqlite directly with `node:sqlite` only for effects the UI can't show, such as "no duplicate Sight was created".
+- Component and visual tests are left out for now.
+
+## Tooling
+
+`npm run check` runs `prettier --check`, `vue-tsc` and `vitest run`.

@@ -1,0 +1,34 @@
+# AI Tour Guide
+
+A mobile app: a **Traveler** photographs a **Sight**, the app identifies it and shows a **Description**, which it can also read aloud. Go REST API in `be/` (its rules are in `be/AGENTS.md`). Vue + Capacitor app in `fe/` (its rules are in `fe/AGENTS.md`).
+
+## Domain language
+
+`GLOSSARY.md` is the source of truth for naming. Read it before naming anything.
+
+- Every type, table, column, route, file, store and variable that represents a domain concept uses the glossary term exactly (`Capture`, `Sight`, `SightKind`, `Identification`, `GuideLanguage`, `AiConnection`).
+- A new domain concept gets its glossary entry first and its code name second.
+- Exceptions are rare. Mark each one with a one-line comment giving the reason, such as an external API's own field name.
+
+## Decisions
+
+`docs/adr/` records why the architecture looks the way it does. Read the relevant ADR before changing these areas: who pays for AI and where AI calls run (0001, 0002), shared Descriptions and Sight matching (0003, 0004), migrations (0005), the OpenAPI spec (0006). Record a new ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
+
+## Dependencies
+
+Dependencies are kept to a minimum. Development-only tools are acceptable. Each runtime dependency needs a clear reason: prefer the standard library and the platform, and write the small thing yourself.
+
+## Checks
+
+- `make check` at the root runs `be/` (`make check`) and `fe/` (`npm run check`): formatting, vet/staticcheck, type checking, unit tests.
+- `make e2e` runs the Playwright flows separately.
+- `make check` passes before every commit.
+
+## Git
+
+- `main` is production. `dev` is integration.
+- Work branches are `feat/<topic>`, `fix/<topic>` or `chore/<topic>`, created from `dev`, merged into `dev` by squash-merging a PR once checks pass and review approves.
+- Releases are a PR from `dev` to `main`, merged with a merge commit and tagged `vX.Y.Z` (semver, `0.x` until public launch). The same version goes into the iOS and Android builds.
+- Hotfixes are `hotfix/<topic>`, created from `main`, merged into `main` by PR, then `main` is merged back into `dev`.
+- Commit messages are Conventional Commits, with a glossary term or package as the scope: `feat(sight): match by wikidata id, then slug`. The body explains why when that isn't obvious.
+- A commit contains one logical change, including the migration, `be/openapi.json` and the regenerated frontend types that the change needs.

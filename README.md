@@ -1,19 +1,22 @@
 # AI TOUR GUIDE APPLICATION
 
-Point of the application is a simple interface that allows travelers to capture a scene with a camera an AI will recognize what is on the picture and offer some info about it.
-There could be some option to show like a short wiki, or even have an AI voice guide that tells you about the thing you are looking at.
+A Traveler points the camera at a Sight (a Landmark, Natural Site or Artwork). The app identifies it and shows a short Description, a Detailed one when enough is known, and can read it aloud in the Traveler's chosen language. At launch, Travelers connect their own AI Provider key (Anthropic, Google or OpenAI).
 
-## Project structure and technical decisions
+- Domain language: [GLOSSARY.md](GLOSSARY.md)
+- Decisions and why: [docs/adr/](docs/adr/)
+- Coding standards: [AGENTS.md](AGENTS.md), [be/AGENTS.md](be/AGENTS.md), [fe/AGENTS.md](fe/AGENTS.md)
 
-The goal is to have as little dependencies as possible.
+## Project structure
+
+The goal is to have as few dependencies as possible.
 
 ### fe
 
-Front end folder. Plain Vue 3 + Vite + vue-router, styled with hand-written CSS. Native iOS and Android apps are built with Capacitor (`fe/ios`, `fe/android`).
+Vue 3 + TypeScript + Vite + vue-router + Pinia, styled with hand-written CSS. Native iOS and Android apps are built with Capacitor (`fe/ios`, `fe/android`).
 
 ### be
 
-Backend rest api written in Go, plain net/http. Uses a sqlite db to store data. Simple file storage to store the media files.
+REST API in Go on plain `net/http`. Data is stored in sqlite (`modernc.org/sqlite`) using hand-written SQL, and media files in simple file storage.
 
 
 ## Running locally
