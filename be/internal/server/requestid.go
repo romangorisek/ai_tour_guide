@@ -11,9 +11,6 @@ import (
 
 type loggerKey struct{}
 
-// withRequestID gives each request a random ID, sent back in the X-Request-ID
-// header, and a logger carrying it, which handlers read with loggerFrom. It
-// logs one line per request when the response is done.
 func withRequestID(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := newRequestID()
@@ -31,8 +28,6 @@ func withRequestID(logger *slog.Logger, next http.Handler) http.Handler {
 	})
 }
 
-// loggerFrom returns the request's logger, or the default logger outside a
-// request.
 func loggerFrom(ctx context.Context) *slog.Logger {
 	if l, ok := ctx.Value(loggerKey{}).(*slog.Logger); ok {
 		return l

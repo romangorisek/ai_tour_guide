@@ -6,8 +6,7 @@ import (
 	"net/http"
 )
 
-// problem is an RFC 9457 problem response. Type is a stable kebab-case code
-// that the frontend uses as its i18n key.
+// Type is the frontend's i18n key, so a code never changes once shipped.
 type problem struct {
 	Type   string `json:"type"`
 	Title  string `json:"title"`
@@ -21,8 +20,8 @@ var internalError = problem{
 	Status: http.StatusInternalServerError,
 }
 
-// knownErrors maps the domain packages' sentinel errors to the problem each
-// one becomes. Add an entry with each new sentinel error a handler returns.
+// Each sentinel error a handler can return needs an entry here: anything
+// missing becomes a 500.
 var knownErrors = []struct {
 	err     error
 	problem problem
@@ -34,8 +33,7 @@ func writeProblem(w http.ResponseWriter, p problem) {
 	_ = json.NewEncoder(w).Encode(p)
 }
 
-// writeError answers with the problem a known error maps to. Any other error
-// becomes a generic 500, and the real error is only logged.
+// Unknown errors are logged and never sent, so internals don't leak to clients.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	for _, k := range knownErrors {
 		if errors.Is(err, k.err) {

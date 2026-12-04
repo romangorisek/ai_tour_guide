@@ -18,6 +18,10 @@ A mobile app: a **Traveler** photographs a **Sight**, the app identifies it and 
 
 Dependencies are kept to a minimum. Development-only tools are acceptable. Each runtime dependency needs a clear reason: prefer the standard library and the platform, and write the small thing yourself.
 
+## Comments
+
+A comment says why: the reason the code is written this way, or the context behind a decision that the code itself can't show (a constraint, a trade-off, an external quirk). Most code needs no comment. A comment that only restates what the code does gets deleted, since the reader or an agent can read that from the code.
+
 ## Checks
 
 - `make check` at the root runs `be/` (`make check`) and `fe/` (`npm run check`): formatting, vet/staticcheck, type checking, unit tests.

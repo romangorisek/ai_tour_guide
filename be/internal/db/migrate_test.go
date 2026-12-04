@@ -42,7 +42,6 @@ func TestMigrateAppliesEmbeddedMigrationsFromScratch(t *testing.T) {
 	}
 }
 
-// testMigrations is the real baseline plus extra migrations, by file name.
 func testMigrations(extra map[string]string) fstest.MapFS {
 	baseline, err := fs.ReadFile(db.Migrations, "0001_init.sql")
 	if err != nil {

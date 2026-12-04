@@ -11,9 +11,8 @@ import (
 	"time"
 )
 
-// The spec test (ADR-0006): be/openapi.json is written by hand, and this test
-// fails when it drifts from the registered routes or from the json tags of
-// their request and response structs.
+// openapi.json is written by hand (ADR-0006), so this test is what stops it
+// drifting from the code.
 
 type openAPI struct {
 	Paths      map[string]map[string]operation `json:"paths"`
@@ -178,7 +177,6 @@ func TestSpecDiffsCatchesMismatches(t *testing.T) {
 	}
 }
 
-// specDiffs lists every way spec and rs disagree.
 func specDiffs(spec openAPI, rs []route) []string {
 	var diffs []string
 	registered := map[string]bool{}
@@ -209,7 +207,6 @@ func specDiffs(spec openAPI, rs []route) []string {
 	return diffs
 }
 
-// successSchema is the JSON schema of the operation's 2xx response, if any.
 func successSchema(op operation) *schema {
 	codes := make([]string, 0, len(op.Responses))
 	for code := range op.Responses {
@@ -247,8 +244,6 @@ func resolve(spec openAPI, s *schema) *schema {
 
 var timeType = reflect.TypeFor[time.Time]()
 
-// typeDiffs compares the json fields of t with the properties of s, recursing
-// into nested structs, slices and the schemas they map to.
 func typeDiffs(spec openAPI, where, prefix string, s *schema, t reflect.Type) []string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -281,8 +276,6 @@ func typeDiffs(spec openAPI, where, prefix string, s *schema, t reflect.Type) []
 	return diffs
 }
 
-// jsonFields maps each json field name of struct t to its type, as
-// encoding/json would name it.
 func jsonFields(t reflect.Type) map[string]reflect.Type {
 	fields := map[string]reflect.Type{}
 	for f := range t.Fields() {

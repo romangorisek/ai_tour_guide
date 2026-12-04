@@ -1,12 +1,3 @@
-// Command api runs the AI Tour Guide REST API.
-//
-//	api migrate   back up the database, then apply pending migrations
-//	api serve     serve the API; refuses to start while migrations are pending,
-//	              unless APP_ENV=dev, where it migrates on startup
-//	api           the local dev server: serve with APP_ENV=dev
-//
-// Environment: ADDR (default :8080), DB_PATH (default data/app.db), APP_ENV.
-// Backups go to backups/ next to the database (ADR-0005).
 package main
 
 import (
@@ -33,6 +24,7 @@ func main() {
 	cmd, dev := "serve", os.Getenv("APP_ENV") == "dev"
 	switch len(os.Args) {
 	case 1:
+		// No subcommand is the dev server, so `go run ./cmd/api` works locally as is.
 		dev = true
 	case 2:
 		cmd = os.Args[1]
@@ -73,7 +65,6 @@ func openDB(path string) (*sql.DB, error) {
 	return db.Open(path)
 }
 
-// runMigrate backs up the database, then applies pending migrations.
 func runMigrate(ctx context.Context, logger *slog.Logger, path string) error {
 	conn, err := openDB(path)
 	if err != nil {
@@ -105,8 +96,6 @@ func migrateAndLog(ctx context.Context, logger *slog.Logger, conn *sql.DB) error
 	return err
 }
 
-// runServe serves the API until ctx is done. Outside dev it refuses to start
-// while migrations are pending; in dev it applies them first.
 func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) error {
 	conn, err := openDB(path)
 	if err != nil {

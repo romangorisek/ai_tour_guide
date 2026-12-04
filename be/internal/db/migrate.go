@@ -16,7 +16,6 @@ import (
 //go:embed migrations/*.sql
 var embedded embed.FS
 
-// Migrations is the app's migration set, embedded from migrations/.
 var Migrations fs.FS = mustSub(embedded, "migrations")
 
 func mustSub(fsys fs.FS, dir string) fs.FS {
@@ -35,7 +34,6 @@ type migration struct {
 	file    string
 }
 
-// load lists the migrations in fsys, sorted by version.
 func load(fsys fs.FS) ([]migration, error) {
 	files, err := fs.Glob(fsys, "*.sql")
 	if err != nil {
@@ -59,8 +57,8 @@ func load(fsys fs.FS) ([]migration, error) {
 	return ms, nil
 }
 
-// applied returns the versions recorded in schema_migrations. A database
-// without that table has no migrations applied.
+// 0001_init creates schema_migrations itself, so a database without the table
+// has no migrations applied yet.
 func applied(ctx context.Context, conn *sql.DB) (map[int]bool, error) {
 	var n int
 	err := conn.QueryRowContext(ctx,
@@ -105,8 +103,6 @@ func pending(ctx context.Context, conn *sql.DB, fsys fs.FS) ([]migration, error)
 	return todo, nil
 }
 
-// Pending returns the names of the migrations in fsys that have not been
-// applied to conn, in the order they would run.
 func Pending(ctx context.Context, conn *sql.DB, fsys fs.FS) ([]string, error) {
 	todo, err := pending(ctx, conn, fsys)
 	if err != nil {
@@ -119,9 +115,6 @@ func Pending(ctx context.Context, conn *sql.DB, fsys fs.FS) ([]string, error) {
 	return names, nil
 }
 
-// Migrate applies the pending migrations in fsys in order, each in its own
-// transaction, and returns the names of those it applied. It stops at the
-// first failure, leaving that migration and the ones after it unapplied.
 func Migrate(ctx context.Context, conn *sql.DB, fsys fs.FS) ([]string, error) {
 	todo, err := pending(ctx, conn, fsys)
 	if err != nil {

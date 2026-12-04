@@ -1,4 +1,3 @@
-/* Global styles. This file only imports, in this order (fe/AGENTS.md, Styling). */
 @import "./variables.css";
 @import "./reset.css";
 @import "./typography.css";

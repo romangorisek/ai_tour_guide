@@ -6,7 +6,6 @@ import {
   type MessageKey,
 } from "@/i18n/translate";
 
-/** The Traveler's Guide Language, and the app text in it. */
 export const useGuideLanguageStore = defineStore("guideLanguage", () => {
   const guideLanguage = ref<GuideLanguage>("en");
 

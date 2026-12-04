@@ -1,5 +1,3 @@
-// Package server wires the domain packages into HTTP routes, adds the
-// middleware and maps errors to RFC 9457 problem responses.
 package server
 
 import (
@@ -8,9 +6,8 @@ import (
 	"net/http"
 )
 
-// route is one registered endpoint. request and response are zero values of
-// its JSON body types, or nil when it has none; the spec test compares them
-// with be/openapi.json (ADR-0006).
+// request and response are there for the spec test (ADR-0006), which compares
+// their json tags with openapi.json.
 type route struct {
 	method   string
 	path     string
@@ -19,15 +16,12 @@ type route struct {
 	response any
 }
 
-// routes is the route table that NewRouter registers.
 func routes() []route {
 	return []route{
 		{method: http.MethodGet, path: "/health", handler: handleHealth, response: healthResponse{}},
 	}
 }
 
-// NewRouter registers all API routes behind the request-ID middleware, which
-// logs to logger.
 func NewRouter(logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	for _, r := range routes() {

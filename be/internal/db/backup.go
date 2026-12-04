@@ -9,9 +9,8 @@ import (
 	"time"
 )
 
-// Backup copies the database into dir/<timestamp>.db with VACUUM INTO, a
-// consistent copy taken while the database stays open (ADR-0005). It returns
-// the path of the copy.
+// VACUUM INTO, not a file copy, because it gives a consistent snapshot while the
+// database stays open and in WAL mode (ADR-0005).
 func Backup(ctx context.Context, conn *sql.DB, dir string, at time.Time) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("create backup dir: %w", err)

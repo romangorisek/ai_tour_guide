@@ -1,5 +1,3 @@
-// The fetch wrapper for the Go API. It knows nothing about Pinia: once the
-// traveler store exists, main.ts wires the two together with configureAuth.
 import type { components } from "./schema";
 
 export type Problem = components["schemas"]["Problem"];
@@ -10,21 +8,14 @@ export interface Tokens {
 }
 
 export interface AuthHooks {
-  /** The current access token, or null when signed out. */
   getAccessToken: () => string | null;
-  /** Exchanges the refresh token for new tokens; null or a throw means it failed. */
+  // Both null and a throw mean the refresh failed.
   refresh: () => Promise<Tokens | null>;
-  /** Called with the tokens a successful refresh returned. */
   onTokensChanged: (tokens: Tokens) => void;
-  /** Called when the session can't be renewed. */
   onSignedOut: () => void;
 }
 
-/**
- * A failed API call. `type` is the RFC 9457 problem type and the i18n key of
- * the message shown to the Traveler. Failures that aren't problem responses
- * get `unexpected-response`, and failures to reach the API `network-error`.
- */
+// `type` doubles as the i18n key of the message shown to the Traveler.
 export class ApiError extends Error {
   readonly type: string;
   readonly title: string;
@@ -43,7 +34,6 @@ export class ApiError extends Error {
 
 export interface RequestOptions {
   method?: string;
-  /** Sent as JSON. */
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -58,11 +48,6 @@ export function configureAuth(hooks: AuthHooks): void {
   refreshing = null;
 }
 
-/**
- * Calls the API and returns the parsed JSON body (undefined for 204). On a 401
- * for a request that carried an access token, it waits on one shared refresh,
- * retries once, and calls onSignedOut if the session can't be renewed.
- */
 export async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -93,7 +78,7 @@ export async function request<T>(
   return (await res.json()) as T;
 }
 
-/** Runs one refresh for all concurrent callers; resolves to whether it worked. */
+// Shared so concurrent 401s don't each spend the rotating refresh token.
 function refreshOnce(hooks: AuthHooks): Promise<boolean> {
   refreshing ??= (async () => {
     let tokens: Tokens | null = null;
@@ -161,7 +146,7 @@ async function toApiError(res: Response): Promise<ApiError> {
         });
       }
     } catch {
-      // Not valid JSON: fall through to unexpected-response.
+      // Ignored on purpose: a malformed problem body is an unexpected response.
     }
   }
   return new ApiError({

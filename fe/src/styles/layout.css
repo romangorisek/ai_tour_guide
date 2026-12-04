@@ -1,4 +1,3 @@
-/* Page-level layout. */
 body {
   /* Keep content clear of the notch and home indicator on mobile. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
