@@ -28,7 +28,8 @@ Dependencies are kept to a minimum. Development-only tools are acceptable. Each 
 
 - `main` is production. `dev` is integration.
 - Work branches are `feat/<topic>`, `fix/<topic>` or `chore/<topic>`, created from `dev`, merged into `dev` by squash-merging a PR once checks pass and review approves.
-- Releases are a PR from `dev` to `main`, merged with a merge commit and tagged `vX.Y.Z` (semver, `0.x` until public launch). The same version goes into the iOS and Android builds.
+- Approval to merge is the `merge-approved` label, added by a human to the PR. The `/merge-approved` skill merges labelled PRs and moves their linked issues along (see `docs/agents/issue-tracker.md`).
+- Releases are a PR from `dev` to `main`, titled `chore(release): vX.Y.Z`, merged with a merge commit and tagged `vX.Y.Z` (semver, `0.x` until public launch). The same version goes into the iOS and Android builds.
 - Hotfixes are `hotfix/<topic>`, created from `main`, merged into `main` by PR, then `main` is merged back into `dev`.
 - Commit messages are Conventional Commits, with a glossary term or package as the scope: `feat(sight): match by wikidata id, then slug`. The body explains why when that isn't obvious.
 - A commit contains one logical change, including the migration, `be/openapi.json` and the regenerated frontend types that the change needs.
