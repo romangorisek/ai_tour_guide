@@ -8,7 +8,7 @@ The `merge-approved` label on a PR is the human's approval. This skill acts only
 
 ## 1. Collect
 
-`git fetch origin`, then list the queue: `gh pr list --label merge-approved --state open --json number,title,baseRefName,headRefName,body`.
+`git fetch origin`, then list the queue: `gh pr list --label merge-approved --state open --json number,title,baseRefName,headRefName,headRefOid,body`.
 
 Sort each PR into one branch:
 
@@ -31,6 +31,13 @@ A PR merges only when all three hold. On the first that fails, skip the PR and r
 - **Work PR**: `gh pr merge <n> --squash --delete-branch`.
 - **Release PR**: `gh pr merge <n> --merge` (keep `dev`), then tag the merge commit: `git fetch origin && git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`.
 
+**After a work PR**, remove the local worktree `/implement` made for its branch, if there is one. Find it in `git worktree list --porcelain` by the line `branch refs/heads/<head>`. Remove it only when both hold, else leave it and record why:
+
+- `git -C <path> status --porcelain` prints nothing (no uncommitted work).
+- `git -C <path> rev-parse HEAD` equals the PR's `headRefOid` (no commits that missed the merge).
+
+Then `git worktree remove <path>` and `git branch -D <head>` (`-D`, because a squash-merged branch never looks merged). When no worktree has the branch but it exists locally, apply the second check to the branch and delete it the same way.
+
 ## 4. Move the linked issues
 
 The PR body links issues with `Closes #n` (finishes it) or `Part of #n` (advances it), as `docs/agents/issue-tracker.md` defines.
@@ -46,4 +53,4 @@ Done when every linked issue of every merged PR carries its comment, and after a
 
 ## 5. Report
 
-One line per PR: merged, or skipped with its reason. Under each merged PR, one line per issue and what changed on it.
+One line per PR: merged, or skipped with its reason. Under each merged PR, one line per issue and what changed on it, and one line for its worktree: removed, or kept and why.
