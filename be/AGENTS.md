@@ -16,6 +16,8 @@ internal/db/         sqlite connection, embedded migrations
 
 A domain package holds its own types, SQL and HTTP handlers, and exposes a small API. Other packages call only that exported API. `server/` only wires things together.
 
+Each HTTP handler lives in its own file, together with its request and response types (`internal/capture/create.go`). `server/router.go` holds only the route table, which references the handlers and body types that the domain packages export.
+
 ## Data
 
 - The sqlite driver is `modernc.org/sqlite` (pure Go, no cgo).

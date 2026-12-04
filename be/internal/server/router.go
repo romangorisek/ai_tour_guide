@@ -1,23 +1,30 @@
 package server
 
 import (
-	"encoding/json"
+	"log/slog"
 	"net/http"
 )
 
-// NewRouter registers all API routes.
-func NewRouter() http.Handler {
+// request and response are there for the spec test (ADR-0006), which compares
+// their json tags with openapi.json.
+type route struct {
+	method   string
+	path     string
+	handler  http.HandlerFunc
+	request  any
+	response any
+}
+
+func routes() []route {
+	return []route{
+		{method: http.MethodGet, path: "/health", handler: handleHealth, response: healthResponse{}},
+	}
+}
+
+func NewRouter(logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", handleHealth)
-	return mux
-}
-
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	for _, r := range routes() {
+		mux.HandleFunc(r.method+" "+r.path, r.handler)
+	}
+	return withRequestID(logger, mux)
 }

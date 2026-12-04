@@ -11,18 +11,29 @@
     "ios": "npm run sync && cap run ios",
     "android": "npm run sync && cap run android",
     "open:ios": "cap open ios",
-    "open:android": "cap open android"
+    "open:android": "cap open android",
+    "check": "prettier --check . && vue-tsc --noEmit && vitest run",
+    "test": "vitest",
+    "format": "prettier --write .",
+    "gen:api": "openapi-typescript ../be/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
+    "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
     "@vitejs/plugin-vue": "^6.1.1",
-    "vite": "^8.4.1"
+    "@vue/tsconfig": "^0.9.1",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.3.14"
   }
 }

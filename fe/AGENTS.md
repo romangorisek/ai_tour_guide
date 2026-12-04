@@ -2,8 +2,6 @@
 
 A Vue 3 app, shipped to iOS and Android through Capacitor. Identification runs here: the app calls the **AI Provider** directly with the Traveler's own key, stored in secure storage on the device (ADR-0001, ADR-0002).
 
-The scaffold is still JavaScript. The target below is TypeScript, and new code is written to it.
-
 ## Language and components
 
 - TypeScript in `strict` mode.

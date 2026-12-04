@@ -21,14 +21,32 @@ REST API in Go on plain `net/http`. Data is stored in sqlite (`modernc.org/sqlit
 
 ## Running locally
 
+From the repo root:
+
+```sh
+make check                # be: gofmt, vet, staticcheck, tests; fe: prettier, vue-tsc, vitest
+make e2e                  # Playwright flows (not set up yet)
+```
+
 ### be
+
+Needs Go 1.26 (an older `go` downloads it automatically).
 
 ```sh
 cd be
-go run ./cmd/api          # listens on :8080 (override with ADDR=:9000)
+go run ./cmd/api          # local dev server on :8080: migrates data/app.db on startup
 curl localhost:8080/health
-go test ./...
+make check                # gofmt check, go vet, staticcheck, go test
 ```
+
+In production, migrate and serve are separate steps:
+
+```sh
+api migrate               # backs up to backups/<timestamp>.db next to the database, then migrates
+api serve                 # refuses to start while migrations are pending (APP_ENV=dev migrates instead)
+```
+
+Environment: `ADDR` (default `:8080`), `DB_PATH` (default `data/app.db`), `APP_ENV`.
 
 ### fe
 
@@ -36,6 +54,8 @@ go test ./...
 cd fe
 npm install
 npm run dev               # vite dev server (also reachable on your LAN)
+npm run check             # prettier --check, vue-tsc, vitest run
+npm run gen:api           # regenerate src/api/schema.d.ts after be/openapi.json changes
 npm run build             # web build into dist/
 npm run sync              # build + copy into ios/ and android/
 npm run ios               # build, sync, run on iOS simulator/device (needs Xcode)
