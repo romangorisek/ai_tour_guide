@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 )
@@ -28,18 +27,4 @@ func NewRouter(logger *slog.Logger) http.Handler {
 		mux.HandleFunc(r.method+" "+r.path, r.handler)
 	}
 	return withRequestID(logger, mux)
-}
-
-type healthResponse struct {
-	Status string `json:"status"`
-}
-
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, healthResponse{Status: "ok"})
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }
