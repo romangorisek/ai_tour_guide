@@ -32,3 +32,17 @@ Dependencies are kept to a minimum. Development-only tools are acceptable. Each 
 - Hotfixes are `hotfix/<topic>`, created from `main`, merged into `main` by PR, then `main` is merged back into `dev`.
 - Commit messages are Conventional Commits, with a glossary term or package as the scope: `feat(sight): match by wikidata id, then slug`. The body explains why when that isn't obvious.
 - A commit contains one logical change, including the migration, `be/openapi.json` and the regenerated frontend types that the change needs.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `romangorisek/ai_tour_guide`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels are used as-is: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
