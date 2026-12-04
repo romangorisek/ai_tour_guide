@@ -1,5 +1,5 @@
-// The fetch wrapper for the Go API. It knows nothing about Pinia: main.ts
-// wires it to the traveler store with configureAuth.
+// The fetch wrapper for the Go API. It knows nothing about Pinia: once the
+// traveler store exists, main.ts wires the two together with configureAuth.
 import type { components } from "./schema";
 
 export type Problem = components["schemas"]["Problem"];
@@ -43,7 +43,7 @@ export class ApiError extends Error {
 
 export interface RequestOptions {
   method?: string;
-  /** Sent as JSON, or as is when it is FormData. */
+  /** Sent as JSON. */
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -123,10 +123,8 @@ async function send(
   if (token !== null) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  let body: BodyInit | undefined;
-  if (options.body instanceof FormData) {
-    body = options.body;
-  } else if (options.body !== undefined) {
+  let body: string | undefined;
+  if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
     body = JSON.stringify(options.body);
   }

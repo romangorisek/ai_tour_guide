@@ -46,9 +46,9 @@ func main() {
 	var err error
 	switch cmd {
 	case "migrate":
-		err = runMigrate(ctx, logger)
+		err = runMigrate(ctx, logger, dbPath())
 	case "serve":
-		err = runServe(ctx, logger, dev)
+		err = runServe(ctx, logger, dbPath(), dev)
 	default:
 		fmt.Fprintln(os.Stderr, "usage: api [migrate | serve]")
 		os.Exit(2)
@@ -66,8 +66,7 @@ func dbPath() string {
 	return filepath.Join("data", "app.db")
 }
 
-func openDB() (*sql.DB, error) {
-	path := dbPath()
+func openDB(path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, fmt.Errorf("create database dir: %w", err)
 	}
@@ -75,8 +74,8 @@ func openDB() (*sql.DB, error) {
 }
 
 // runMigrate backs up the database, then applies pending migrations.
-func runMigrate(ctx context.Context, logger *slog.Logger) error {
-	conn, err := openDB()
+func runMigrate(ctx context.Context, logger *slog.Logger, path string) error {
+	conn, err := openDB(path)
 	if err != nil {
 		return err
 	}
@@ -90,15 +89,15 @@ func runMigrate(ctx context.Context, logger *slog.Logger) error {
 		logger.Info("no pending migrations")
 		return nil
 	}
-	backup, err := db.Backup(ctx, conn, filepath.Join(filepath.Dir(dbPath()), "backups"), time.Now())
+	backup, err := db.Backup(ctx, conn, filepath.Join(filepath.Dir(path), "backups"), time.Now())
 	if err != nil {
 		return err
 	}
 	logger.Info("backed up database", "path", backup)
-	return migrate(ctx, logger, conn)
+	return migrateAndLog(ctx, logger, conn)
 }
 
-func migrate(ctx context.Context, logger *slog.Logger, conn *sql.DB) error {
+func migrateAndLog(ctx context.Context, logger *slog.Logger, conn *sql.DB) error {
 	applied, err := db.Migrate(ctx, conn, db.Migrations)
 	for _, name := range applied {
 		logger.Info("applied migration", "name", name)
@@ -108,8 +107,8 @@ func migrate(ctx context.Context, logger *slog.Logger, conn *sql.DB) error {
 
 // runServe serves the API until ctx is done. Outside dev it refuses to start
 // while migrations are pending; in dev it applies them first.
-func runServe(ctx context.Context, logger *slog.Logger, dev bool) error {
-	conn, err := openDB()
+func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) error {
+	conn, err := openDB(path)
 	if err != nil {
 		return err
 	}
@@ -123,7 +122,7 @@ func runServe(ctx context.Context, logger *slog.Logger, dev bool) error {
 		if !dev {
 			return fmt.Errorf("migrations pending (%s): run `api migrate` first", strings.Join(pending, ", "))
 		}
-		if err := migrate(ctx, logger, conn); err != nil {
+		if err := migrateAndLog(ctx, logger, conn); err != nil {
 			return err
 		}
 	}
@@ -143,7 +142,7 @@ func runServe(ctx context.Context, logger *slog.Logger, dev bool) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		logger.Info("server starting", "addr", addr, "db", dbPath(), "dev", dev)
+		logger.Info("server starting", "addr", addr, "db", path, "dev", dev)
 		errc <- srv.ListenAndServe()
 	}()
 

@@ -16,6 +16,8 @@ export type Catalogs = { en: Record<string, string> } & Record<
 
 const catalogs: Catalogs = { en, sl };
 
+// key is a plain string, not a MessageKey, because ApiError types from the
+// server are i18n keys only known at runtime.
 export function translate(
   language: GuideLanguage,
   key: string,
