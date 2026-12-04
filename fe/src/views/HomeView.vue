@@ -1,6 +1,12 @@
+<script setup lang="ts">
+import { useGuideLanguageStore } from "@/stores/guideLanguage";
+
+const { t } = useGuideLanguageStore();
+</script>
+
 <template>
   <main class="home">
-    <h1>AI Tour Guide</h1>
+    <h1>{{ t("app.name") }}</h1>
   </main>
 </template>
 

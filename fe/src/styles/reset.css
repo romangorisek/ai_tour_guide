@@ -1,0 +1,12 @@
+/* Resets browser defaults. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  -webkit-text-size-adjust: 100%;
+}
