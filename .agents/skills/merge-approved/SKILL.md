@@ -31,7 +31,7 @@ A PR merges only when all three hold. On the first that fails, skip the PR and r
 - **Work PR**: `gh pr merge <n> --squash --delete-branch`.
 - **Release PR**: `gh pr merge <n> --merge` (keep `dev`), then tag the merge commit: `git fetch origin && git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`.
 
-**After a work PR**, remove the local worktree `/implement` made for its branch, if there is one. Find it in `git worktree list --porcelain` by the line `branch refs/heads/<head>`. Remove it only when both hold, else leave it and record why:
+**After a work PR**, remove the local worktree for its branch, if there is one. Find it in `git worktree list --porcelain` by the line `branch refs/heads/<head>`. Remove it only when both hold, else leave it and record why:
 
 - `git -C <path> status --porcelain` prints nothing (no uncommitted work).
 - `git -C <path> rev-parse HEAD` equals the PR's `headRefOid` (no commits that missed the merge).
