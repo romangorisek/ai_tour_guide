@@ -7,7 +7,7 @@ A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Capt
 Packages are organized by domain concept, and each package name is a glossary term:
 
 ```
-internal/traveler/   accounts, sign-in (email+password, Apple, Google), sessions
+internal/traveler/   accounts, sign-in (email+password, Apple, Google), tokens
 internal/capture/    Captures and their photo files
 internal/sight/      Sights, matching (ADR-0004), shared Descriptions
 internal/server/     route wiring, middleware, error mapping, openapi.json test
@@ -37,9 +37,12 @@ Each HTTP handler lives in its own file, together with its request and response 
 
 ## Auth
 
-- Access tokens (15 min) and refresh tokens (30 days) are random strings. sqlite stores only their hashes, in `sessions`.
+Tokens follow ADR-0007.
+
+- Access tokens are signed JWTs (15 min) carrying the Traveler's ID. Requests are checked without a database read.
+- Refresh tokens (30 days) are random strings. sqlite stores only their hashes, in `refresh_tokens`.
 - Each refresh replaces the refresh token with a new one.
-- Signing out deletes the session.
+- Sign In, refresh and Sign Out are the only requests that touch `refresh_tokens`. Sign Out deletes that device's refresh token.
 - Passwords are hashed with `golang.org/x/crypto` (bcrypt or argon2id).
 
 ## Errors and logging

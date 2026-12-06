@@ -32,6 +32,20 @@ _Avoid_: Art piece, exhibit
 One photo taken by a **Traveler**, together with when and where it was taken, its **Identification** outcome and its **Description**. A Traveler's Captures make up their history.
 _Avoid_: Photo, snapshot, scan, shot, upload
 
+### Signing in
+
+**Sign Up**:
+Becoming a **Traveler** by creating an account with an email address and a password.
+_Avoid_: Register, registration, create account
+
+**Sign In**:
+Proving on one device that you are a particular **Traveler**, so the app acts as them there. The app can't be used without it.
+_Avoid_: Log in, login, authenticate
+
+**Sign Out**:
+Ending a **Traveler**'s **Sign In** on the device in use. Other devices stay signed in.
+_Avoid_: Log out, logout
+
 ### AI
 
 **AI Provider**:
