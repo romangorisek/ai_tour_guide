@@ -28,6 +28,16 @@ make check                # be: gofmt, vet, staticcheck, tests; fe: prettier, vu
 make e2e                  # Playwright flows (not set up yet)
 ```
 
+### Docker
+
+```sh
+docker compose up --build # app on http://localhost:8000, API under /api (PORT=9000 to change)
+docker compose down       # stop; the sqlite database stays in the `data` volume
+docker compose down -v    # stop and delete the database
+```
+
+nginx serves the web build and proxies `/api/*` to the Go API, which migrates its database on startup (`APP_ENV=dev`).
+
 ### be
 
 Needs Go 1.26 (an older `go` downloads it automatically).

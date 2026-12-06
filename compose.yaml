@@ -1,0 +1,19 @@
+services:
+  be:
+    build: ./be
+    environment:
+      # Migrates on startup; production runs `api migrate` as its own step (ADR-0005).
+      APP_ENV: dev
+    volumes:
+      - data:/app/data
+
+  fe:
+    build: ./fe
+    ports:
+      - "${PORT:-8000}:80"
+    depends_on:
+      be:
+        condition: service_healthy
+
+volumes:
+  data:
