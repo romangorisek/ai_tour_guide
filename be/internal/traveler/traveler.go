@@ -26,7 +26,7 @@ func NewService(conn *sql.DB, access *AccessTokens, now func() time.Time) *Servi
 	return &Service{db: conn, access: access, now: now}
 }
 
-func (s *Service) Authenticate(accessToken string) (int64, error) {
+func (s *Service) VerifyAccessToken(accessToken string) (int64, error) {
 	return s.access.Verify(accessToken, s.now())
 }
 

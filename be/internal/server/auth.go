@@ -14,7 +14,7 @@ func requireSignIn(travelers *traveler.Service, next http.HandlerFunc) http.Hand
 			writeError(w, r, traveler.ErrUnauthorized)
 			return
 		}
-		id, err := travelers.Authenticate(token)
+		id, err := travelers.VerifyAccessToken(token)
 		if err != nil {
 			writeError(w, r, err)
 			return

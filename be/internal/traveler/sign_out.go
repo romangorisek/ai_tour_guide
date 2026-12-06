@@ -1,5 +1,7 @@
 package traveler
 
+// "Token" is not a glossary term: Sign Out ends a refresh token chain (ADR-0007).
+
 import (
 	"context"
 	"fmt"

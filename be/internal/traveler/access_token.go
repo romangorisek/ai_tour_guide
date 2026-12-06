@@ -14,7 +14,6 @@ import (
 
 const accessTokenTTL = 15 * time.Minute
 
-// ErrUnauthorized means the request carries no valid access token.
 var ErrUnauthorized = errors.New("unauthorized")
 
 type AccessTokens struct {

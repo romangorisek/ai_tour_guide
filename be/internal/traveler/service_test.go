@@ -41,7 +41,7 @@ func signUp(t *testing.T, s *traveler.Service, email, password string) traveler.
 
 func me(t *testing.T, s *traveler.Service, tokens traveler.TokenPair) traveler.Traveler {
 	t.Helper()
-	id, err := s.Authenticate(tokens.AccessToken)
+	id, err := s.VerifyAccessToken(tokens.AccessToken)
 	if err != nil {
 		t.Fatalf("authenticate: %v", err)
 	}

@@ -1,5 +1,7 @@
 package traveler
 
+// "Token" is not a glossary term: refresh is the auth mechanism of ADR-0007.
+
 import (
 	"context"
 	"database/sql"

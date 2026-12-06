@@ -6,7 +6,9 @@ import { useGuideLanguageStore } from "./guideLanguage";
 
 type Traveler = components["schemas"]["Traveler"];
 
-// localStorage for now; moving it to secure storage is its own issue.
+// "Token" is not a glossary term: access and refresh tokens are the auth
+// mechanism of ADR-0007. localStorage for now; moving the refresh token to
+// secure storage is its own issue.
 const refreshTokenKey = "refreshToken";
 
 function deviceGuideLanguage(): string {
@@ -45,15 +47,21 @@ export const useTravelerStore = defineStore("traveler", () => {
     });
   }
 
-  async function begin(tokens: Tokens): Promise<void> {
+  async function signInWithTokens(tokens: Tokens): Promise<void> {
     setTokens(tokens);
-    const traveler = await request<Traveler>("/travelers/me");
-    email.value = traveler.email;
-    useGuideLanguageStore().setGuideLanguage(traveler.guideLanguage);
+    try {
+      const traveler = await request<Traveler>("/travelers/me");
+      email.value = traveler.email;
+      useGuideLanguageStore().setGuideLanguage(traveler.guideLanguage);
+    } catch (err) {
+      // Half signed in would show Home with no Traveler: stay signed out instead.
+      clear();
+      throw err;
+    }
   }
 
   async function signUp(address: string, password: string): Promise<void> {
-    await begin(
+    await signInWithTokens(
       await request<Tokens>("/travelers", {
         method: "POST",
         body: {
@@ -67,7 +75,7 @@ export const useTravelerStore = defineStore("traveler", () => {
   }
 
   async function signIn(address: string, password: string): Promise<void> {
-    await begin(
+    await signInWithTokens(
       await request<Tokens>("/tokens", {
         method: "POST",
         body: { email: address, password },
@@ -99,7 +107,7 @@ export const useTravelerStore = defineStore("traveler", () => {
       try {
         const tokens = await fetchRefreshedTokens();
         if (tokens !== null) {
-          await begin(tokens);
+          await signInWithTokens(tokens);
         }
       } catch (err) {
         // Offline at startup keeps the refresh token for the next launch.

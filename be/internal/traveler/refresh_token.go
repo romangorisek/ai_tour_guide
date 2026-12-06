@@ -1,5 +1,8 @@
 package traveler
 
+// "Token" is not a glossary term: refresh tokens are the auth mechanism of
+// ADR-0007, not a domain concept.
+
 import (
 	"context"
 	"crypto/rand"
@@ -41,7 +44,6 @@ func endChain(ctx context.Context, q execer, chainID string) error {
 	return nil
 }
 
-// issueTokens adds a refresh token to the chain and pairs it with a new access token.
 func (s *Service) issueTokens(ctx context.Context, q execer, travelerID int64, chainID string) (TokenPair, error) {
 	now := s.now()
 	// Expiry only moves forward along a chain, so this removes every expired
