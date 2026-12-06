@@ -44,6 +44,7 @@ Needs Go 1.26 (an older `go` downloads it automatically).
 
 ```sh
 cd be
+export JWT_SECRET=$(openssl rand -hex 32)  # required, at least 32 bytes
 go run ./cmd/api          # local dev server on :8080: migrates data/app.db on startup
 curl localhost:8080/health
 make check                # gofmt check, go vet, staticcheck, go test
@@ -56,7 +57,7 @@ api migrate               # backs up to backups/<timestamp>.db next to the datab
 api serve                 # refuses to start while migrations are pending (APP_ENV=dev migrates instead)
 ```
 
-Environment: `ADDR` (default `:8080`), `DB_PATH` (default `data/app.db`), `APP_ENV`.
+Environment: `JWT_SECRET` (required, at least 32 bytes: signs access tokens), `ADDR` (default `:8080`), `DB_PATH` (default `data/app.db`), `APP_ENV`.
 
 ### fe
 

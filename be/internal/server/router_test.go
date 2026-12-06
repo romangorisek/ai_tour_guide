@@ -16,7 +16,7 @@ func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Disca
 
 func TestHealth(t *testing.T) {
 	rec := httptest.NewRecorder()
-	NewRouter(discardLogger()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+	NewRouter(discardLogger(), nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -28,7 +28,7 @@ func TestHealth(t *testing.T) {
 
 func TestHealthWrongMethod(t *testing.T) {
 	rec := httptest.NewRecorder()
-	NewRouter(discardLogger()).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/health", nil))
+	NewRouter(discardLogger(), nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/health", nil))
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusMethodNotAllowed)
@@ -37,7 +37,7 @@ func TestHealthWrongMethod(t *testing.T) {
 
 func TestEveryRequestGetsAnIDInTheHeaderAndTheLogs(t *testing.T) {
 	var logs bytes.Buffer
-	router := NewRouter(slog.New(slog.NewTextHandler(&logs, nil)))
+	router := NewRouter(slog.New(slog.NewTextHandler(&logs, nil)), nil)
 
 	first, second := httptest.NewRecorder(), httptest.NewRecorder()
 	router.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/health", nil))

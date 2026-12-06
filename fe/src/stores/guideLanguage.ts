@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
+import { ApiError } from "@/api/client";
 import {
   translate,
   type GuideLanguage,
@@ -17,5 +18,11 @@ export const useGuideLanguageStore = defineStore("guideLanguage", () => {
     return translate(guideLanguage.value, key);
   }
 
-  return { guideLanguage, setGuideLanguage, t };
+  // An ApiError's type is its i18n key, known only at runtime.
+  function problemMessage(err: unknown): string {
+    const key = err instanceof ApiError ? err.type : "unexpected-response";
+    return translate(guideLanguage.value, key);
+  }
+
+  return { guideLanguage, setGuideLanguage, t, problemMessage };
 });

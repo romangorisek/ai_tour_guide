@@ -7,7 +7,7 @@ A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Capt
 Packages are organized by domain concept, and each package name is a glossary term:
 
 ```
-internal/traveler/   accounts, sign-in (email+password, Apple, Google), tokens
+internal/traveler/   Travelers, Sign Up, Sign In and Sign Out (email+password), tokens
 internal/capture/    Captures and their photo files
 internal/sight/      Sights, matching (ADR-0004), shared Descriptions
 internal/server/     route wiring, middleware, error mapping, openapi.json test
@@ -37,13 +37,17 @@ Each HTTP handler lives in its own file, together with its request and response 
 
 ## Auth
 
-Tokens follow ADR-0007.
+Tokens follow ADR-0007. "Token" is not a glossary term: mark it as a commented exception where it names code, tables or routes.
 
-- Access tokens are signed JWTs (15 min) carrying the Traveler's ID. Requests are checked without a database read.
-- Refresh tokens (30 days) are random strings. sqlite stores only their hashes, in `refresh_tokens`.
-- Each refresh replaces the refresh token with a new one.
-- Sign In, refresh and Sign Out are the only requests that touch `refresh_tokens`. Sign Out deletes that device's refresh token.
-- Passwords are hashed with `golang.org/x/crypto` (bcrypt or argon2id).
+- Access tokens are HS256 JWTs (`github.com/golang-jwt/jwt/v5`), valid 15 minutes, with `sub` set to the Traveler ID. Verification pins the algorithm with `jwt.WithValidMethods`. Requests are checked without a database read.
+- The signing secret comes from `JWT_SECRET`, at least 32 bytes. `api serve` refuses to start without it.
+- Refresh tokens are opaque random strings, valid 30 days. sqlite stores only their SHA-256 hashes, in `refresh_tokens`.
+- Each Sign In starts a chain of refresh tokens for that device. Each refresh marks the presented token used and adds a new one to the chain.
+- A used refresh token presented again was copied: the whole chain is deleted, so that device is signed out. Other devices stay signed in.
+- Sign Out deletes the device's chain. Expired rows are deleted whenever tokens are issued.
+- Sign In, refresh and Sign Out are the only requests that touch `refresh_tokens`.
+- Passwords are 1 to 1,024 bytes with no other rules, hashed with argon2id (`golang.org/x/crypto/argon2`, m=64 MiB, t=3, p=1) in the encoded `$argon2id$v=19$m=…,t=…,p=…$salt$hash` format, so the parameters can be raised later.
+- A failed Sign In always returns `invalid-credentials`.
 
 ## Errors and logging
 
