@@ -36,6 +36,9 @@ export interface RequestOptions {
   method?: string;
   body?: unknown;
   signal?: AbortSignal;
+  // false for the Sign In, Sign Up and token calls: a 401 from them must not
+  // start a refresh, which could end up waiting on itself.
+  auth?: boolean;
 }
 
 const baseUrl: string = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -52,7 +55,8 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const token = auth?.getAccessToken() ?? null;
+  const token =
+    options.auth === false ? null : (auth?.getAccessToken() ?? null);
   let res = await send(path, options, token);
 
   if (res.status === 401 && token !== null && auth !== null) {

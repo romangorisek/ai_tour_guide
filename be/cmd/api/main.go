@@ -16,6 +16,7 @@ import (
 
 	"aitourguide/internal/db"
 	"aitourguide/internal/server"
+	"aitourguide/internal/traveler"
 )
 
 func main() {
@@ -97,6 +98,12 @@ func migrateAndLog(ctx context.Context, logger *slog.Logger, conn *sql.DB) error
 }
 
 func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) error {
+	// Checked first, so a missing secret fails before anything else starts.
+	access, err := traveler.NewAccessTokens([]byte(os.Getenv("JWT_SECRET")))
+	if err != nil {
+		return fmt.Errorf("JWT_SECRET: %w", err)
+	}
+
 	conn, err := openDB(path)
 	if err != nil {
 		return err
@@ -122,7 +129,7 @@ func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) e
 	}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           server.NewRouter(logger),
+		Handler:           server.NewRouter(logger, traveler.NewService(conn, access, time.Now)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

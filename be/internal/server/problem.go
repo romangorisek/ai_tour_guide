@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"aitourguide/internal/traveler"
 )
 
 // Type is the frontend's i18n key, so a code never changes once shipped.
@@ -25,7 +27,16 @@ var internalError = problem{
 var knownErrors = []struct {
 	err     error
 	problem problem
-}{}
+}{
+	{errInvalidRequest, problem{Type: "invalid-request", Title: "The request body is not valid JSON.", Status: http.StatusBadRequest}},
+	{traveler.ErrInvalidEmail, problem{Type: "invalid-email", Title: "The email address is not valid.", Status: http.StatusBadRequest}},
+	{traveler.ErrInvalidPassword, problem{Type: "invalid-password", Title: "The password must be 1 to 1,024 bytes long.", Status: http.StatusBadRequest}},
+	{traveler.ErrInvalidGuideLanguage, problem{Type: "invalid-guide-language", Title: "The Guide Language is not a language code.", Status: http.StatusBadRequest}},
+	{traveler.ErrEmailTaken, problem{Type: "email-taken", Title: "A Traveler with this email already exists.", Status: http.StatusConflict}},
+	{traveler.ErrInvalidCredentials, problem{Type: "invalid-credentials", Title: "The email or password is wrong.", Status: http.StatusUnauthorized}},
+	{traveler.ErrInvalidRefreshToken, problem{Type: "invalid-refresh-token", Title: "The refresh token is not valid.", Status: http.StatusUnauthorized}},
+	{traveler.ErrUnauthorized, problem{Type: "unauthorized", Title: "Sign In is needed.", Status: http.StatusUnauthorized}},
+}
 
 func writeProblem(w http.ResponseWriter, p problem) {
 	w.Header().Set("Content-Type", "application/problem+json")
