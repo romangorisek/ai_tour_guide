@@ -2,4 +2,5 @@
 ios/
 android/
 dist/
+e2e/.out/
 package-lock.json

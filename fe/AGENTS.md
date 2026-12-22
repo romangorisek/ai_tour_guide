@@ -54,15 +54,16 @@ How the layers call each other:
 
 ## Tests
 
-The only frontend tests are Playwright flows against the web build. A flow does what a Traveler does and checks what they then see: open the list → tap add → fill in the form → save → the list shows the new item.
+The only frontend tests are Playwright flows in `e2e/`, against the web build. A flow does what a Traveler does and checks what they then see: open the list → tap add → fill in the form → save → the list shows the new item.
 
-- Each test file runs against the real Go API on its own fresh database, built from migrations plus that file's seed SQL.
-- AI Provider and Wikidata requests come from the app (ADR-0002), so Playwright intercepts them in the browser and answers with recorded real responses saved as JSON fixtures. Each test can force Identified, Unidentified or Unsupported.
+- Import `test` from `e2e/fixtures.ts`, not from `@playwright/test`. It starts the real Go API for each test on its own fresh, migrated database.
+- `test.use({ seed: "<name>.sql" })` fills that database for a test file or a `describe` group. The SQL sits next to the spec.
+- AI Provider and Wikidata requests come from the app (ADR-0002), so tests answer them with `page.route` and recorded real responses saved as JSON fixtures. Each test can force Identified, Unidentified or Unsupported. A request to another host that no test fakes is blocked.
 - Flows are described in glossary language and select elements by role or visible text.
-- Assert only through the UI.
+- Assert through the UI.
 
-Playwright isn't set up yet. Until its flows cover refreshing an expired access token, the Vitest tests in `api/` and `i18n/` stay. Add no new ones.
+Agreed exception: `src/api/client.test.ts` (Vitest) covers several requests sharing one token refresh. When a page sends several requests at once, move these cases to a flow and remove Vitest. Add no other Vitest tests.
 
 ## Tooling
 
-`npm run check` runs `prettier --check`, `vue-tsc` and `vitest run`.
+`npm run check` runs `prettier --check`, `vue-tsc` and `vitest run`. `npm run e2e` builds the API and the app, then runs the Playwright flows. It needs Go, and `npx playwright install chromium` once.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, configureAuth, request, type Tokens } from "./client";
+import { configureAuth, request, type Tokens } from "./client";
 
 function json(
   status: number,
@@ -60,99 +60,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("request", () => {
-  it("sends the access token and returns the parsed body", async () => {
-    session.accessToken = "stale";
-    const fetch = fakeApi();
-
-    await expect(request("/health")).resolves.toEqual({ status: "ok" });
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(fetch.mock.calls[0]![0]).toMatch(/\/health$/);
-  });
-
-  it("sends a JSON body", async () => {
-    session.accessToken = "stale";
-    const fetch = fakeApi(() => json(201, { id: 1 }));
-
-    await request("/captures", { method: "POST", body: { note: "hi" } });
-    const init = fetch.mock.calls[0]![1]!;
-    expect(init.method).toBe("POST");
-    expect(init.body).toBe('{"note":"hi"}');
-    expect(new Headers(init.headers).get("Content-Type")).toBe(
-      "application/json",
-    );
-  });
-
-  it("returns undefined for 204 No Content", async () => {
-    session.accessToken = "stale";
-    fakeApi(() => new Response(null, { status: 204 }));
-
-    await expect(
-      request("/sessions/current", { method: "DELETE" }),
-    ).resolves.toBeUndefined();
-  });
-
-  it("turns a problem response into an ApiError", async () => {
-    session.accessToken = "stale";
-    fakeApi(() =>
-      json(
-        404,
-        {
-          type: "sight-not-found",
-          title: "No such Sight.",
-          status: 404,
-          detail: "id 7",
-        },
-        "application/problem+json",
-      ),
-    );
-
-    const err = await request("/sights/7").catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(ApiError);
-    expect(err).toMatchObject({
-      type: "sight-not-found",
-      title: "No such Sight.",
-      status: 404,
-      detail: "id 7",
-    });
-  });
-
-  it("turns a response that is not a problem into an unexpected-response ApiError", async () => {
-    session.accessToken = "stale";
-    fakeApi(() => new Response("<html>Bad Gateway</html>", { status: 502 }));
-
-    await expect(request("/health")).rejects.toMatchObject({
-      type: "unexpected-response",
-      status: 502,
-    });
-  });
-
-  it("turns a network failure into a network-error ApiError", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new TypeError("Failed to fetch");
-      }),
-    );
-
-    await expect(request("/health")).rejects.toMatchObject({
-      type: "network-error",
-      status: 0,
-    });
-  });
-});
-
+// No page sends several requests at once yet, so no Playwright flow can cover
+// these. Refreshing twice with one token would sign the Traveler out (ADR-0007).
 describe("request on 401", () => {
-  it("refreshes, reports the new tokens and retries once with the new access token", async () => {
-    const fetch = fakeApi();
-
-    await expect(request("/health")).resolves.toEqual({ status: "ok" });
-    expect(hooks.refresh).toHaveBeenCalledOnce();
-    expect(hooks.onTokensChanged).toHaveBeenCalledWith(session);
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(hooks.onSignedOut).not.toHaveBeenCalled();
-  });
-
   it("shares one refresh between concurrent 401s", async () => {
     let finishRefresh!: () => void;
     hooks.refresh.mockImplementation(
@@ -168,42 +78,6 @@ describe("request on 401", () => {
     expect(hooks.refresh).toHaveBeenCalledOnce();
     expect(hooks.onTokensChanged).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledTimes(6);
-  });
-
-  it("signs out once and rejects every waiting request when the refresh fails", async () => {
-    hooks.refresh.mockResolvedValue(null);
-    const fetch = fakeApi();
-
-    const results = await Promise.allSettled([request("/a"), request("/b")]);
-    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
-    expect(results[0]).toMatchObject({
-      reason: { type: "unauthorized", status: 401 },
-    });
-    expect(hooks.refresh).toHaveBeenCalledOnce();
-    expect(hooks.onSignedOut).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("treats a refresh that throws as failed", async () => {
-    hooks.refresh.mockRejectedValue(new Error("offline"));
-    fakeApi();
-
-    await expect(request("/health")).rejects.toMatchObject({
-      type: "unauthorized",
-    });
-    expect(hooks.onSignedOut).toHaveBeenCalledOnce();
-  });
-
-  it("does not loop when the retried request is rejected again", async () => {
-    const fetch = vi.fn(async () => problem(401, "unauthorized"));
-    vi.stubGlobal("fetch", fetch);
-
-    await expect(request("/health")).rejects.toMatchObject({
-      type: "unauthorized",
-    });
-    expect(hooks.refresh).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(hooks.onSignedOut).toHaveBeenCalledOnce();
   });
 
   it("starts a new refresh for a 401 after the previous refresh finished", async () => {
@@ -250,20 +124,5 @@ describe("request on 401", () => {
     expect(hooks.refresh).not.toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledOnce();
     expect(hooks.onSignedOut).toHaveBeenCalledOnce();
-  });
-
-  it("does not refresh a 401 for a request sent without an access token", async () => {
-    hooks.getAccessToken = () => null;
-    configureAuth(hooks);
-    const fetch = fakeApi();
-
-    await expect(
-      request("/sessions", { method: "POST", body: {} }),
-    ).rejects.toMatchObject({
-      status: 401,
-    });
-    expect(hooks.refresh).not.toHaveBeenCalled();
-    expect(hooks.onSignedOut).not.toHaveBeenCalled();
-    expect(fetch).toHaveBeenCalledOnce();
   });
 });
