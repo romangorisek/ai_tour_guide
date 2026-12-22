@@ -192,6 +192,24 @@ func TestRefreshTokenIsValidFor30DaysFromWhenItWasIssued(t *testing.T) {
 	a.expectRefreshRejected(tokens)
 }
 
+// Counts rows because no endpoint shows them: an expired token is rejected
+// whether or not its row was deleted.
+func TestExpiredRefreshTokensAreDeletedWhenTokensAreIssued(t *testing.T) {
+	a := newAPI(t)
+	a.refresh(a.signUp())
+
+	a.now = a.now.Add(30*24*time.Hour + time.Second)
+	a.signIn()
+
+	var rows int
+	if err := a.db.QueryRow(`SELECT count(*) FROM refresh_tokens`).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 {
+		t.Fatalf("refresh_tokens has %d rows, want only the new Sign In's", rows)
+	}
+}
+
 // DELETE /tokens/current
 
 func TestSignOutEndsTheSignInOnThisDeviceOnly(t *testing.T) {

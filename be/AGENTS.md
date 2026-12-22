@@ -75,6 +75,7 @@ Agreed exceptions, tested directly:
 
 - **Security-critical functions**, such as access token checks and password hashing (`internal/traveler/access_token_test.go`, `password_test.go`). These tests pin the standard itself (algorithm, expiry, hash parameters), so a rewrite to something insecure fails even when every endpoint still works. Endpoint tests then only check that a missing, invalid or expired token is rejected.
 - **Migrations and backups** (`internal/db`): no endpoint shows a failed migration or a bad backup, and a bug there loses data.
+- **Deleting expired refresh tokens** (`internal/server/traveler_test.go`): the one test that counts table rows. No endpoint shows whether an expired row is gone, and without the cleanup the table grows forever.
 - **`openapi_test.go`**: checks that the spec, and so the frontend's types, match the API (ADR-0006). It changes only when the API does.
 
 ## Tooling
