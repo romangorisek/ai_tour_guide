@@ -71,10 +71,11 @@ Check an effect through another endpoint (after Sign Up, `GET /travelers/me` ret
 
 Write each case before the code that makes it pass.
 
-Exceptions, because no endpoint shows these failures:
+Agreed exceptions, tested directly:
 
-- `internal/db` tests migrations and backups, where a bug loses data.
-- `openapi_test.go` compares the spec with the code (ADR-0006).
+- **Security-critical functions**, such as access token checks and password hashing (`internal/traveler/access_token_test.go`, `password_test.go`). These tests pin the standard itself (algorithm, expiry, hash parameters), so a rewrite to something insecure fails even when every endpoint still works. Endpoint tests then only check that a missing, invalid or expired token is rejected.
+- **Migrations and backups** (`internal/db`): no endpoint shows a failed migration or a bad backup, and a bug there loses data.
+- **`openapi_test.go`**: checks that the spec, and so the frontend's types, match the API (ADR-0006). It changes only when the API does.
 
 ## Tooling
 
