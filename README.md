@@ -25,7 +25,7 @@ From the repo root:
 
 ```sh
 make check                # be: gofmt, vet, staticcheck, tests; fe: prettier, vue-tsc, vitest
-make e2e                  # Playwright flows (not set up yet)
+make e2e                  # Playwright flows (first run `npx playwright install chromium` in fe/)
 ```
 
 ### Docker
@@ -66,6 +66,8 @@ cd fe
 npm install
 npm run dev               # vite dev server (also reachable on your LAN)
 npm run check             # prettier --check, vue-tsc, vitest run
+npm run e2e               # Playwright flows; builds the API and the app first (needs Go)
+npm run e2e:ui            # the same flows in a window: run one and step through what the page showed
 npm run gen:api           # regenerate src/api/schema.d.ts after be/openapi.json changes
 npm run build             # web build into dist/
 npm run sync              # build + copy into ios/ and android/

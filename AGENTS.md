@@ -27,7 +27,7 @@ A comment says why: the reason the code is written this way, or the context behi
 Tests check what the app does, never how. A refactor that keeps the behavior changes no test.
 
 - There are two seams: the HTTP API (`be/AGENTS.md`) and the UI (`fe/AGENTS.md`). Both are pre-agreed, so test there without asking.
-- Ask only when a feature doesn't fit that standard flow, or when there is a really good case for a new exception. `be/AGENTS.md` lists the agreed exceptions: security-critical code, migrations and backups, and the OpenAPI spec.
+- Ask only when a feature doesn't fit that standard flow, or when there is a really good case for a new exception. The agreed exceptions, listed in those files, are security-critical code, migrations and backups, the OpenAPI spec, and concurrent token refresh in the app.
 - Functions, packages, stores and components get no tests of their own, apart from the agreed exceptions.
 - Third-party services are faked at the network edge with recorded responses and assumed to work.
 - Every test or test group starts from its own fresh database.
