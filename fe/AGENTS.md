@@ -54,12 +54,14 @@ How the layers call each other:
 
 ## Tests
 
-- **Unit tests** use Vitest on `services/` and stores. AI Provider and Wikidata calls are replaced with recorded real responses saved as JSON fixtures, so tests make no live AI calls.
-- **End-to-end tests** use Playwright against the web build, with the Go API running on a fresh database built from migrations plus a seed SQL file.
-  - AI Provider requests are intercepted with the recorded responses, so each test can force Identified, Unidentified or Unsupported.
-  - Tests describe flows in glossary language and select elements by role or visible text.
-  - Assert through the UI first. Check sqlite directly with `node:sqlite` only for effects the UI can't show, such as "no duplicate Sight was created".
-- Component and visual tests are left out for now.
+The only frontend tests are Playwright flows against the web build. A flow does what a Traveler does and checks what they then see: open the list → tap add → fill in the form → save → the list shows the new item.
+
+- Each test file runs against the real Go API on its own fresh database, built from migrations plus that file's seed SQL.
+- AI Provider and Wikidata requests come from the app (ADR-0002), so Playwright intercepts them in the browser and answers with recorded real responses saved as JSON fixtures. Each test can force Identified, Unidentified or Unsupported.
+- Flows are described in glossary language and select elements by role or visible text.
+- Assert only through the UI.
+
+Playwright isn't set up yet. Until its flows cover refreshing an expired access token, the Vitest tests in `api/` and `i18n/` stay. Add no new ones.
 
 ## Tooling
 

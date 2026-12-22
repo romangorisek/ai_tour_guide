@@ -22,11 +22,20 @@ Dependencies are kept to a minimum. Development-only tools are acceptable. Each 
 
 A comment says why: the reason the code is written this way, or the context behind a decision that the code itself can't show (a constraint, a trade-off, an external quirk). Most code needs no comment. A comment that only restates what the code does gets deleted, since the reader or an agent can read that from the code.
 
+## Tests
+
+Tests check what the app does, never how. A refactor that keeps the behavior changes no test.
+
+- There are two seams: the HTTP API (`be/AGENTS.md`) and the UI (`fe/AGENTS.md`). Both are pre-agreed, so test there without asking.
+- Functions, packages, stores and components get no tests of their own. A test anywhere else needs a reason listed as an exception in those files.
+- Third-party services are faked at the network edge with recorded responses and assumed to work.
+- Every test or test group starts from its own fresh database.
+
 ## Checks
 
-- `make check` at the root runs `be/` (`make check`) and `fe/` (`npm run check`): formatting, vet/staticcheck, type checking, unit tests.
+- `make check` at the root runs `be/` (`make check`) and `fe/` (`npm run check`): formatting, vet/staticcheck, type checking, backend tests and the remaining Vitest tests.
 - `make e2e` runs the Playwright flows separately.
-- `make check` passes before every commit.
+- `make check` passes before every commit. `make e2e` also passes before a PR is opened.
 
 ## Git
 
