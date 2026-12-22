@@ -67,6 +67,7 @@ npm install
 npm run dev               # vite dev server (also reachable on your LAN)
 npm run check             # prettier --check, vue-tsc, vitest run
 npm run e2e               # Playwright flows; builds the API and the app first (needs Go)
+npm run e2e:ui            # the same flows in a window: run one and step through what the page showed
 npm run gen:api           # regenerate src/api/schema.d.ts after be/openapi.json changes
 npm run build             # web build into dist/
 npm run sync              # build + copy into ios/ and android/

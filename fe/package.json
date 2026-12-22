@@ -15,6 +15,7 @@
     "check": "prettier --check . && vue-tsc --noEmit && vue-tsc --noEmit -p e2e && vitest run --dir src",
     "test": "vitest --dir src",
     "e2e": "NODE_OPTIONS=--disable-warning=ExperimentalWarning playwright test",
+    "e2e:ui": "npm run e2e -- --ui",
     "format": "prettier --write .",
     "gen:api": "openapi-typescript ../be/openapi.json -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts"
   },
