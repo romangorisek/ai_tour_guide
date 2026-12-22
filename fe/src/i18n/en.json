@@ -1,3 +1,24 @@
 {
-  "app.name": "AI Tour Guide"
+  "app.name": "AI Tour Guide",
+  "form.email": "Email",
+  "form.password": "Password",
+  "signIn.title": "Sign In",
+  "signIn.submit": "Sign In",
+  "signIn.toSignUp": "New here? Sign Up",
+  "signUp.title": "Sign Up",
+  "signUp.submit": "Sign Up",
+  "signUp.toSignIn": "Already signed up? Sign In",
+  "home.signedInAs": "Signed in as",
+  "home.signOut": "Sign Out",
+  "invalid-email": "Enter an email address with an @ in it.",
+  "invalid-password": "Enter a password of up to 1,024 bytes.",
+  "invalid-guide-language": "Your device's language could not be read.",
+  "email-taken": "This email is already signed up. Sign In instead.",
+  "invalid-credentials": "The email or password is wrong.",
+  "invalid-refresh-token": "You were signed out. Sign In again.",
+  "unauthorized": "Sign In to continue.",
+  "invalid-request": "Something went wrong. Please try again.",
+  "internal-error": "Something went wrong on our side. Please try again.",
+  "network-error": "Could not reach the server. Check your connection.",
+  "unexpected-response": "Something went wrong. Please try again."
 }

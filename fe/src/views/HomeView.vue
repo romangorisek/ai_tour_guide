@@ -1,19 +1,26 @@
 <script setup lang="ts">
+import { useRouter } from "vue-router";
 import { useGuideLanguageStore } from "@/stores/guideLanguage";
+import { useTravelerStore } from "@/stores/traveler";
 
 const { t } = useGuideLanguageStore();
+const traveler = useTravelerStore();
+const router = useRouter();
+
+async function signOut(): Promise<void> {
+  await traveler.signOut();
+  await router.push({ name: "sign-in" });
+}
 </script>
 
 <template>
-  <main class="home">
+  <main class="page stack">
     <h1>{{ t("app.name") }}</h1>
+    <p>
+      {{ t("home.signedInAs") }} <strong>{{ traveler.email }}</strong>
+    </p>
+    <button class="button" type="button" @click="signOut">
+      {{ t("home.signOut") }}
+    </button>
   </main>
 </template>
-
-<style scoped>
-.home {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-}
-</style>

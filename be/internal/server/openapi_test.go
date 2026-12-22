@@ -55,7 +55,7 @@ func loadSpec(t *testing.T) openAPI {
 }
 
 func TestOpenAPIMatchesRoutes(t *testing.T) {
-	for _, d := range specDiffs(loadSpec(t), routes()) {
+	for _, d := range specDiffs(loadSpec(t), routes(nil)) {
 		t.Error(d)
 	}
 }

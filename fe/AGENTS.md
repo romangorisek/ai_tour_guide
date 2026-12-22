@@ -34,7 +34,8 @@ How the layers call each other:
 
 - `api/client.ts` knows nothing about Pinia. `main.ts` wires it to the traveler store with `configureAuth({ getAccessToken, refresh, onTokensChanged, onSignedOut })`.
 - Each request attaches the access token. On a 401, the client runs one shared refresh (concurrent 401s wait on the same one), retries the request once, and calls `onSignedOut` if that fails.
-- The access token lives only in the Pinia store. The refresh token lives in secure storage, and the app reads it at startup to refresh.
+- The access token lives only in the Pinia store. The refresh token lives in `localStorage` for now (moving it to secure storage is a separate issue), and the app reads it at startup to refresh before the router decides where to go.
+- Requests that must not trigger a refresh (Sign Up, Sign In, refresh, Sign Out) pass `auth: false`.
 - RFC 9457 problem responses become a typed `ApiError`. Its `type` is the i18n key for the message shown to the Traveler. AI Provider failures, such as a bad key or used-up quota, are reported as errors in the Traveler's **AI Connection**.
 - API types come from `openapi-typescript`. Regenerate them whenever `be/openapi.json` changes.
 

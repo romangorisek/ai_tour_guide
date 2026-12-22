@@ -29,7 +29,7 @@ func TestMigrateAppliesEmbeddedMigrationsFromScratch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if want := []string{"0001_init"}; !slices.Equal(applied, want) {
+	if want := []string{"0001_init", "0002_travelers"}; !slices.Equal(applied, want) {
 		t.Fatalf("applied = %v, want %v", applied, want)
 	}
 

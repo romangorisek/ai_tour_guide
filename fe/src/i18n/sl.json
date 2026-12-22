@@ -1,3 +1,24 @@
 {
-  "app.name": "AI turistični vodič"
+  "app.name": "AI turistični vodič",
+  "form.email": "E-pošta",
+  "form.password": "Geslo",
+  "signIn.title": "Prijava",
+  "signIn.submit": "Prijava",
+  "signIn.toSignUp": "Ste novi? Registrirajte se",
+  "signUp.title": "Registracija",
+  "signUp.submit": "Registracija",
+  "signUp.toSignIn": "Že imate račun? Prijavite se",
+  "home.signedInAs": "Prijavljeni kot",
+  "home.signOut": "Odjava",
+  "invalid-email": "Vnesite e-poštni naslov z znakom @.",
+  "invalid-password": "Vnesite geslo, dolgo največ 1024 bajtov.",
+  "invalid-guide-language": "Jezika vaše naprave ni bilo mogoče prebrati.",
+  "email-taken": "Ta e-poštni naslov je že registriran. Raje se prijavite.",
+  "invalid-credentials": "E-poštni naslov ali geslo ni pravilno.",
+  "invalid-refresh-token": "Odjavljeni ste bili. Prijavite se znova.",
+  "unauthorized": "Za nadaljevanje se prijavite.",
+  "invalid-request": "Nekaj je šlo narobe. Poskusite znova.",
+  "internal-error": "Pri nas je šlo nekaj narobe. Poskusite znova.",
+  "network-error": "Strežnika ni bilo mogoče doseči. Preverite povezavo.",
+  "unexpected-response": "Nekaj je šlo narobe. Poskusite znova."
 }

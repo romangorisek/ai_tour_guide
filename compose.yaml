@@ -4,6 +4,8 @@ services:
     environment:
       # Migrates on startup; production runs `api migrate` as its own step (ADR-0005).
       APP_ENV: dev
+      # Local only: a fixed secret keeps Travelers signed in across restarts.
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-not-for-production}
     volumes:
       - data:/app/data
 
