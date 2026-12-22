@@ -59,10 +59,23 @@ Tokens follow ADR-0007. "Token" is not a glossary term: mark it as a commented e
 
 ## Tests
 
-- Tests use the standard `testing` package with table-driven cases.
-- Tests go through a package's exported API against a real in-memory sqlite database with all migrations applied.
-- Handlers are tested with `httptest`.
-- Domain logic (Sight matching, Identification outcomes, migrations, auth) is written test-first.
+Tests send requests to the whole router through `httptest` and check the response. They live in `internal/server/<domain>_test.go` and use the standard `testing` package. `newAPI` gives each test its own migrated in-memory sqlite database and a clock it can move.
+
+Each endpoint has:
+
+- a test that good input returns the expected response
+- a test that a missing or invalid access token is rejected, when the route needs Sign In
+- one case per error it can return, including each input validation rule, checking the status and the problem `type`
+
+Check an effect through another endpoint (after Sign Up, `GET /travelers/me` returns the Traveler), not by reading tables. Write rows directly only to set up a state that no endpoint can create.
+
+Write each case before the code that makes it pass.
+
+Agreed exceptions, tested directly:
+
+- **Security-critical functions**, such as access token checks and password hashing (`internal/traveler/access_token_test.go`, `password_test.go`). These tests pin the standard itself (algorithm, expiry, hash parameters), so a rewrite to something insecure fails even when every endpoint still works. Endpoint tests then only check that a missing, invalid or expired token is rejected.
+- **Migrations and backups** (`internal/db`): no endpoint shows a failed migration or a bad backup, and a bug there loses data.
+- **`openapi_test.go`**: checks that the spec, and so the frontend's types, match the API (ADR-0006). It changes only when the API does.
 
 ## Tooling
 

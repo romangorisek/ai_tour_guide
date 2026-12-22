@@ -27,7 +27,7 @@ Skip this step when the session is already on a work branch made for this ticket
 
 ## 3. Build
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams.
+Call the Skill tool with "tdd" where possible, at the seams in `AGENTS.md` (Tests).
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
@@ -37,7 +37,7 @@ Then call the Skill tool with "code-review" to review the work. Commit any fixes
 
 ## 4. Open the PR
 
-`make check` passes first. Then push and open the PR against `dev`:
+`make check` and `make e2e` pass first. Then push and open the PR against `dev`:
 
 ```sh
 git push -u origin <type>/<topic>

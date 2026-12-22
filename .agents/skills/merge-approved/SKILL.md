@@ -23,7 +23,7 @@ Done when every PR in the queue is sorted. Process them in the order: work PRs b
 A PR merges only when all three hold. On the first that fails, skip the PR and record the reason; leave its label on.
 
 - **Fresh approval**: in `gh api repos/{owner}/{repo}/issues/<n>/timeline --paginate`, the newest `labeled` event for `merge-approved` is later than every `committed` and `head_ref_force_pushed` event. The approval covers the diff the human read.
-- **Green**: `gh pr checks <n>` passes every check. When the repo reports no checks, run `make check` on the PR head in a temporary worktree (`git worktree add`, removed afterwards); when there is no root `Makefile` yet, record "no checks available" and continue.
+- **Green**: `gh pr checks <n>` passes every check. When the repo reports no checks, run `make check` and `make e2e` on the PR head in a temporary worktree (`git worktree add`, then `npm ci` in `fe/`; removed afterwards); when there is no root `Makefile` yet, record "no checks available" and continue.
 - **Mergeable**: `gh pr view <n> --json mergeable` is `MERGEABLE`.
 
 ## 3. Merge
