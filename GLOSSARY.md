@@ -93,5 +93,9 @@ The one language setting a **Traveler** can change at any time. It sets the lang
 _Avoid_: Locale, translation, language setting
 
 **Read Aloud**:
-A setting the **Traveler** turns on or off. When it is on, the **Insight** on screen is also spoken word for word.
-_Avoid_: Voice guide, narration, audio guide, TTS
+Having the **Insight** on screen spoken word for word. The **Traveler** starts and stops it by hand, or it starts by itself when **Auto Read** is on.
+_Avoid_: Voice guide, narration, audio guide, TTS, play
+
+**Auto Read**:
+A setting the **Traveler** turns on or off. When it is on, **Read Aloud** starts by itself whenever an **Insight** appears.
+_Avoid_: Autoplay, auto speak, voice mode
