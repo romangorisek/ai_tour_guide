@@ -67,7 +67,7 @@ The **Identification** outcome where both the **Sight Kind** and the specific **
 _Avoid_: Recognized, matched, found
 
 **Unidentified**:
-The **Identification** outcome where the photo shows a supported **Sight Kind** but the specific **Sight** is unknown. The **Traveler** gets only a general description that is clearly labeled as a guess, never an invented name or history.
+The **Identification** outcome where the photo shows a supported **Sight Kind** but the specific **Sight** is unknown. The **Traveler** gets only a general **Insight** that is a guess and says so: it is labeled as one, and its text opens by saying the app isn't sure what this is but what it looks like. It never invents a name or history.
 _Avoid_: Unknown, partial match
 
 **Unsupported**:
