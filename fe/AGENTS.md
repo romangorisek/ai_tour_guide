@@ -41,7 +41,7 @@ How the layers call each other:
 
 ## i18n
 
-- The **Guide Language** sets the app's own text as well as Descriptions and Read Aloud.
+- The **Guide Language** sets the app's own text as well as Insights and Read Aloud.
 - App text comes from hand-written JSON files in `i18n/`, falling back to English for any language without a file.
 
 ## Styling

@@ -1,6 +1,6 @@
 # AI Tour Guide
 
-A mobile app: a **Traveler** photographs a **Sight**, the app identifies it and shows a **Description**, which it can also read aloud. Go REST API in `be/` (its rules are in `be/AGENTS.md`). Vue + Capacitor app in `fe/` (its rules are in `fe/AGENTS.md`).
+A mobile app: a **Traveler** photographs a **Sight**, the app identifies it and shows an **Insight**, which it can also read aloud. Go REST API in `be/` (its rules are in `be/AGENTS.md`). Vue + Capacitor app in `fe/` (its rules are in `fe/AGENTS.md`).
 
 ## Domain language
 
@@ -12,7 +12,7 @@ A mobile app: a **Traveler** photographs a **Sight**, the app identifies it and 
 
 ## Decisions
 
-`docs/adr/` records why the architecture looks the way it does. Read the relevant ADR before changing these areas: who pays for AI and where AI calls run (0001, 0002), shared Descriptions and Sight matching (0003, 0004), migrations (0005), the OpenAPI spec (0006), auth tokens (0007). Record a new ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
+`docs/adr/` records why the architecture looks the way it does. Read the relevant ADR before changing these areas: who pays for AI and where AI calls run (0001, 0002), shared Insights and Sight matching (0003, 0004), migrations (0005), the OpenAPI spec (0006), auth tokens (0007). Record a new ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off.
 
 ## Dependencies
 

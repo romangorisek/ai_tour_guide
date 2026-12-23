@@ -1,5 +1,7 @@
 # Sights are matched by Wikidata ID, then by an AI-generated slug
 
+> **Renamed:** a *Description* is now called an **Insight** (see `GLOSSARY.md`). This ADR keeps the term used when it was written.
+
 Shared Sights and cached Descriptions (ADR-0003) only work if different Captures of the same thing resolve to the same Sight. Identification therefore asks the AI for two identifiers. The first is a Wikidata ID, which we check against Wikidata's public API. The second is an English slug in the fixed format `<english-name>-<city>-<country code>`, for example `eiffel-tower-paris-fr`. A Capture is matched to a Sight by Wikidata ID first, then by slug. If neither matches, a new Sight is created. GPS is optional: when it is available it is only used as an extra check (distance to the Sight), never as the key.
 
 ## Consequences

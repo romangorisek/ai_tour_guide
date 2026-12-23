@@ -29,7 +29,7 @@ A **Sight Kind**: a painting, sculpture or other piece of art, usually shown in 
 _Avoid_: Art piece, exhibit
 
 **Capture**:
-One photo taken by a **Traveler**, together with when and where it was taken, its **Identification** outcome and its **Description**. A Traveler's Captures make up their history.
+One photo taken by a **Traveler**, together with when and where it was taken, its **Identification** outcome and its **Insight**. A Traveler's Captures make up their history.
 _Avoid_: Photo, snapshot, scan, shot, upload
 
 ### Signing in
@@ -74,24 +74,24 @@ _Avoid_: Unknown, partial match
 The **Identification** outcome where the photo shows nothing of a supported **Sight Kind**. The **Traveler** is told the app can't help with it.
 _Avoid_: Rejected, invalid, not found
 
-### Description
+### Insight
 
-**Description**:
-The text a **Traveler** gets about what their photo shows. It is always shown on screen, in one of two lengths: **Summary** or **Detailed**. An **Identified** **Sight**'s Description is shared, so every Traveler who captures it gets the same one; an **Unidentified** **Capture**'s Description belongs only to that Capture.
-_Avoid_: Story, info, wiki, content, narration
+**Insight**:
+The text a **Traveler** gets about what their photo shows. It is always shown on screen, in one of two lengths: **Summary** or **Detailed**. An **Identified** **Sight**'s Insight is shared, so every Traveler who captures it gets the same one; an **Unidentified** **Capture**'s Insight belongs only to that Capture.
+_Avoid_: Description, story, info, wiki, content, narration
 
 **Summary**:
-The short, default length of a **Description**.
+The short, default length of an **Insight**.
 _Avoid_: Short version, overview, abstract
 
 **Detailed**:
-The longer length of a **Description**. It is available only for an **Identified** **Sight** with a well-documented public record (such as a Wikipedia article) to draw on; otherwise the **Traveler** is not offered it.
+The longer length of an **Insight**. It is available only for an **Identified** **Sight** with a well-documented public record (such as a Wikipedia article) to draw on; otherwise the **Traveler** is not offered it.
 _Avoid_: Full version, long version, deep dive
 
 **Guide Language**:
-The one language setting a **Traveler** can change at any time. It sets the language of **Descriptions**, of **Read Aloud**, and of the app itself, where the app's own text is in English for languages it hasn't been translated into. A shared **Description** exists separately for each Guide Language.
+The one language setting a **Traveler** can change at any time. It sets the language of **Insights**, of **Read Aloud**, and of the app itself, where the app's own text is in English for languages it hasn't been translated into. A shared **Insight** exists separately for each Guide Language.
 _Avoid_: Locale, translation, language setting
 
 **Read Aloud**:
-A setting the **Traveler** turns on or off. When it is on, the **Description** on screen is also spoken word for word.
+A setting the **Traveler** turns on or off. When it is on, the **Insight** on screen is also spoken word for word.
 _Avoid_: Voice guide, narration, audio guide, TTS
