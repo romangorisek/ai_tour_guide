@@ -1,10 +1,51 @@
 .alert {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   font-size: var(--font-size-sm);
+  border-radius: var(--radius-control);
 }
 
 .alert-danger {
   color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  background: var(--color-danger-soft);
+}
+
+.alert-warning {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.alert-success {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.alert-danger::before,
+.alert-warning::before {
+  content: "⚠";
+  content: "⚠" / "";
+}
+
+.alert-success::before {
+  content: "✓";
+  content: "✓" / "";
+}
+
+.tag {
+  display: inline-flex;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-pill);
+}
+
+.tag-guess {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
 }

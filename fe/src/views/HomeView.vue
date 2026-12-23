@@ -19,7 +19,7 @@ async function signOut(): Promise<void> {
     <p>
       {{ t("home.signedInAs") }} <strong>{{ traveler.email }}</strong>
     </p>
-    <button class="button" type="button" @click="signOut">
+    <button class="button button-danger" type="button" @click="signOut">
       {{ t("home.signOut") }}
     </button>
   </main>
