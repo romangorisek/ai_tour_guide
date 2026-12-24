@@ -1,2 +1,5 @@
 # Worktrees made by /implement, one per work branch
 .claude/worktrees/
+
+# macOS Finder metadata
+.DS_Store
