@@ -15,7 +15,7 @@ Every component and role here says what it's for and what it's **not** for. When
 ### Fonts
 
 - **Interface font: the system font** (`system-ui`: San Francisco on iOS, Roboto on Android). Use it for buttons, labels, forms, navigation and metadata. It is legible at small sizes and feels native on each platform.
-- **Reading font: Literata**, bundled with the app as one variable font file. Use it for a Sight's name and its Insight. It was designed for long reading on screens and gives the warm, guidebook character.
+- **Reading font: Literata**, bundled with the app as variable font files (upright and italic, each split into Latin and Latin Extended, about 190 KB in all). Use it for a Sight's name and its Insight (`.reading-title`, `.reading`). It was designed for long reading on screens and gives the warm, guidebook character.
 
 Never set buttons, inputs or navigation in Literata. Body text in the reading font belongs to reading screens only.
 
@@ -207,3 +207,13 @@ Text on screen uses plain, everyday words, even where the glossary uses a domain
 | Sign In, Sign Up, Sign Out | Sign In, Sign Up, Sign Out | |
 
 When a new term gets a glossary entry, its screen word gets a row here.
+
+## Containers and notices
+
+| Kind | In code | Use for | Don't use for |
+|---|---|---|---|
+| **Page** | `.page` | The content of a screen, with the 20px screen edges | Nesting inside another page |
+| **Stack** | `.stack` | Spacing a column of items 16px apart | Spacing between sections. Use `.section`. |
+| **Section** | `.section` | Groups on a screen, 32px apart | Items within one group |
+| **Card** | `.card` | A white surface that groups related content on the background | Wrapping a single element, or nesting cards in cards |
+| **Alert** | `.alert` `.alert-danger` | A message about the whole form or screen, such as "The email or password is wrong" | An error that belongs to one field. Use `.field-error`. Labeling an Unidentified Insight. Use the `Guess` tag. |

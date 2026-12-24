@@ -51,7 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 32px;
+  min-height: var(--control-height-small);
   padding: 0 var(--space-3);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -63,11 +63,11 @@
   cursor: pointer;
 }
 
-/* Chips look 32px tall but stay a 44px touch target. */
+/* Chips look small but stay a full touch target. */
 .chip::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  inset: calc((var(--control-height-small) - var(--touch-target)) / 2) 0;
 }
 
 .chip[aria-pressed="true"] {
