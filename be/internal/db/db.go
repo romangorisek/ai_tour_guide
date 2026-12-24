@@ -8,7 +8,10 @@ import (
 )
 
 func Open(path string) (*sql.DB, error) {
-	dsn := "file:" + path + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+	// Every transaction here writes. Taking the write lock at BEGIN makes a
+	// second writer wait out busy_timeout, instead of failing when a transaction
+	// that started by reading tries to upgrade its lock (SQLITE_BUSY in WAL).
+	dsn := "file:" + path + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 	if path != ":memory:" {
 		dsn += "&_pragma=journal_mode(WAL)"
 	}
