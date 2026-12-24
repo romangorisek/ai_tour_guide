@@ -11,7 +11,7 @@
   "home.signedInAs": "Prijavljeni kot",
   "home.signOut": "Odjava",
   "invalid-email": "Vnesite e-poštni naslov z znakom @.",
-  "invalid-password": "Vnesite geslo, dolgo največ 1024 bajtov.",
+  "invalid-password": "Vnesite geslo. Dolgo je lahko največ približno 1000 znakov.",
   "invalid-guide-language": "Jezika vaše naprave ni bilo mogoče prebrati.",
   "email-taken": "Ta e-poštni naslov je že registriran. Raje se prijavite.",
   "invalid-credentials": "E-poštni naslov ali geslo ni pravilno.",

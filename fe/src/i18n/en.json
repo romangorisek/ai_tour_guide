@@ -11,7 +11,7 @@
   "home.signedInAs": "Signed in as",
   "home.signOut": "Sign Out",
   "invalid-email": "Enter an email address with an @ in it.",
-  "invalid-password": "Enter a password of up to 1,024 bytes.",
+  "invalid-password": "Enter a password. It can be up to about 1,000 characters long.",
   "invalid-guide-language": "Your device's language could not be read.",
   "email-taken": "This email is already signed up. Sign In instead.",
   "invalid-credentials": "The email or password is wrong.",

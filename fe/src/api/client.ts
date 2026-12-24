@@ -2,10 +2,7 @@ import type { components } from "./schema";
 
 export type Problem = components["schemas"]["Problem"];
 
-export interface Tokens {
-  accessToken: string;
-  refreshToken: string;
-}
+export type Tokens = components["schemas"]["TokenPair"];
 
 export interface AuthHooks {
   getAccessToken: () => string | null;
