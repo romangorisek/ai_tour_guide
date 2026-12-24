@@ -115,6 +115,7 @@ func TestSignUpWithAnUnverifiedTravelersEmailReplacesThatTraveler(t *testing.T) 
 
 	expectStatus(t, rec, http.StatusCreated)
 	a.expectRefreshRejected(old)
+	expectProblem(t, a.do("GET", "/travelers/me", old.AccessToken, ""), http.StatusUnauthorized, "unauthorized")
 	a.expectPage(oldLink, http.StatusGone, "This link has expired")
 	expectProblem(t, a.do("POST", "/tokens", "", anaSignIn), http.StatusUnauthorized, "invalid-credentials")
 	expectStatus(t, a.do("POST", "/tokens", "", `{"email":"ana@example.com","password":"new secret"}`), http.StatusCreated)

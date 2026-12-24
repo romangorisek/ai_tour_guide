@@ -66,10 +66,16 @@ func (s *Service) SignUp(ctx context.Context, req SignUpRequest) (TokenPair, err
 
 	// An Unverified Traveler may not own the email, so a new Sign Up with it
 	// replaces them; their refresh tokens and Verification Links go with them.
-	var existingID int64
+	var existingID, newestID int64
 	var verified bool
+	// nil lets sqlite choose, which gives a new row max(id)+1. A replacement
+	// gets an id above the Traveler it replaces instead: otherwise it would
+	// reuse the deleted newest id, and that Traveler's access tokens would
+	// work for the new one.
+	var newID any
 	err = tx.QueryRowContext(ctx,
-		`SELECT id, verified_at IS NOT NULL FROM travelers WHERE email = ?`, email).Scan(&existingID, &verified)
+		`SELECT id, verified_at IS NOT NULL, (SELECT max(id) FROM travelers) FROM travelers WHERE email = ?`,
+		email).Scan(&existingID, &verified, &newestID)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 	case err != nil:
@@ -77,6 +83,7 @@ func (s *Service) SignUp(ctx context.Context, req SignUpRequest) (TokenPair, err
 	case verified:
 		return TokenPair{}, ErrEmailTaken
 	default:
+		newID = newestID + 1
 		if _, err := tx.ExecContext(ctx, `DELETE FROM travelers WHERE id = ?`, existingID); err != nil {
 			return TokenPair{}, fmt.Errorf("sign up: replace unverified traveler %d: %w", existingID, err)
 		}
@@ -84,8 +91,8 @@ func (s *Service) SignUp(ctx context.Context, req SignUpRequest) (TokenPair, err
 
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO travelers (email, password_hash, guide_language, created_at) VALUES (?, ?, ?, ?) RETURNING id`,
-		email, hash, req.GuideLanguage, formatTime(s.now())).Scan(&id)
+		`INSERT INTO travelers (id, email, password_hash, guide_language, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id`,
+		newID, email, hash, req.GuideLanguage, formatTime(s.now())).Scan(&id)
 	var sqliteErr *sqlite.Error
 	if errors.As(err, &sqliteErr) && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
 		return TokenPair{}, ErrEmailTaken
