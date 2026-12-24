@@ -39,14 +39,14 @@ type SignedIn struct {
 	Verified   bool
 }
 
-func (a *AccessTokens) Issue(travelerID int64, verified bool, now time.Time) string {
+func (a *AccessTokens) Issue(signedIn SignedIn, now time.Time) string {
 	claims := accessClaims{
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   strconv.FormatInt(travelerID, 10),
+			Subject:   strconv.FormatInt(signedIn.TravelerID, 10),
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(accessTokenTTL)),
 		},
-		Verified: verified,
+		Verified: signedIn.Verified,
 	}
 	s, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(a.secret)
 	if err != nil {

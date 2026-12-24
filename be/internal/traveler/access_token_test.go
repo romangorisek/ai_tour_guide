@@ -34,7 +34,7 @@ func TestAccessTokenCarriesTheTravelerIDAndWhetherTheyAreVerified(t *testing.T) 
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 
 	for _, verified := range []bool{true, false} {
-		token := a.Issue(42, verified, now)
+		token := a.Issue(traveler.SignedIn{TravelerID: 42, Verified: verified}, now)
 
 		got, err := a.Verify(token, now.Add(time.Minute))
 		want := traveler.SignedIn{TravelerID: 42, Verified: verified}
@@ -57,7 +57,7 @@ func TestAccessTokenWithoutAVerifiedClaimIsUnverified(t *testing.T) {
 func TestAccessTokenIsValidFor15Minutes(t *testing.T) {
 	a := newAccessTokens(t)
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
-	token := a.Issue(42, true, now)
+	token := a.Issue(traveler.SignedIn{TravelerID: 42, Verified: true}, now)
 
 	if _, err := a.Verify(token, now.Add(15*time.Minute-time.Second)); err != nil {
 		t.Fatalf("just before 15 minutes: %v, want valid", err)
@@ -87,7 +87,7 @@ func TestAccessTokenRejectsForgeries(t *testing.T) {
 	tests := map[string]string{
 		"empty":                 "",
 		"garbage":               "not.a.jwt",
-		"another secret":        other.Issue(42, true, now),
+		"another secret":        other.Issue(traveler.SignedIn{TravelerID: 42, Verified: true}, now),
 		"alg none":              sign(jwt.SigningMethodNone, jwt.UnsafeAllowNoneSignatureType),
 		"HS512 with the secret": sign(jwt.SigningMethodHS512, testSecret),
 		"no expiry":             mustSign(t, jwt.MapClaims{"sub": "42"}),

@@ -13,6 +13,8 @@ export { expect };
 export interface TestOptions {
   /** SQL file in e2e/ that fills the test's database, set with `test.use`. */
   seed: string | null;
+  /** Point the API at an SMTP server that refuses connections. */
+  emailFails: boolean;
 }
 
 interface Fixtures {
@@ -43,8 +45,9 @@ async function isHealthy(url: string): Promise<boolean> {
 
 export const test = base.extend<TestOptions & Fixtures>({
   seed: [null, { option: true }],
+  emailFails: [false, { option: true }],
 
-  api: async ({ seed, baseURL }, use, testInfo) => {
+  api: async ({ seed, emailFails, baseURL }, use, testInfo) => {
     const dir = await mkdtemp(join(tmpdir(), "ai-tour-guide-e2e-"));
     const dbPath = join(dir, "app.db");
     const port = await freePort();
@@ -59,7 +62,8 @@ export const test = base.extend<TestOptions & Fixtures>({
         JWT_SECRET: "e2e-only-secret-e2e-only-secret-",
         // Links go through the app's /api route below, like behind nginx.
         PUBLIC_URL: `${baseURL}/api`,
-        // No SMTP_URL: emails are only logged, and verificationLink reads them there.
+        // Without SMTP_URL, emails are only logged, and verificationLink reads them there.
+        ...(emailFails && { SMTP_URL: "smtp://127.0.0.1:1" }),
       },
     });
     server.stdout.on("data", (chunk) => (logs += chunk));

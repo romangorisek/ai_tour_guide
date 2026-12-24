@@ -16,8 +16,7 @@ import (
 
 const (
 	refreshTokenTTL = 30 * 24 * time.Hour
-	// How long an Unverified Traveler is kept before the cleanup deletes them.
-	unverifiedTTL = 7 * 24 * time.Hour
+	unverifiedTTL   = 7 * 24 * time.Hour
 )
 
 type TokenPair struct {
@@ -38,7 +37,6 @@ func randomString() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// *sql.DB or *sql.Tx.
 type querier interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
@@ -80,5 +78,5 @@ func (s *Service) issueTokens(ctx context.Context, q querier, travelerID int64, 
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("store refresh token: %w", err)
 	}
-	return TokenPair{AccessToken: s.access.Issue(travelerID, verified, now), RefreshToken: refresh}, nil
+	return TokenPair{AccessToken: s.access.Issue(SignedIn{TravelerID: travelerID, Verified: verified}, now), RefreshToken: refresh}, nil
 }

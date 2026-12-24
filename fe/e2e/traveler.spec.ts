@@ -106,31 +106,6 @@ test("an Unverified Traveler can sign out", async ({ page }) => {
   await expectCheckYourEmail(page, "bob@example.com");
 });
 
-test("Send again shows an error when the email can't be sent", async ({
-  page,
-}) => {
-  await page.goto("/#/sign-up");
-  await submit(page, "Sign Up", "bob@example.com", "secret");
-  await expectCheckYourEmail(page, "bob@example.com");
-  await page.route("**/api/verification-links", (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: "application/problem+json",
-      json: {
-        type: "email-not-sent",
-        title: "The email could not be sent.",
-        status: 503,
-      },
-    }),
-  );
-
-  await page.getByRole("button", { name: "Send again" }).click();
-
-  await expect(page.getByRole("alert")).toHaveText(
-    "The email couldn't be sent. Please try again.",
-  );
-});
-
 test("a Traveler signs in, then signs out and can't reach Home", async ({
   page,
 }) => {
@@ -251,5 +226,30 @@ test.describe("on a device in a language without app text", () => {
     await page.goto("/#/sign-up");
     await submit(page, "Sign Up", "bob@example.com", "secret");
     await expectCheckYourEmail(page, "bob@example.com");
+  });
+});
+
+test.describe("when the email can't be sent", () => {
+  // Bob signed up but hasn't verified his email.
+  test.use({ seed: "unverified.sql", emailFails: true });
+
+  test("Sign Up shows an error", async ({ page }) => {
+    await page.goto("/#/sign-up");
+    await submit(page, "Sign Up", "cleo@example.com", "secret");
+    await expect(page.getByRole("alert")).toHaveText(
+      "The email couldn't be sent. Please try again.",
+    );
+  });
+
+  test("Send again shows an error", async ({ page }) => {
+    await page.goto("/");
+    await submit(page, "Sign In", "bob@example.com", "password");
+    await expectCheckYourEmail(page, "bob@example.com");
+
+    await page.getByRole("button", { name: "Send again" }).click();
+
+    await expect(page.getByRole("alert")).toHaveText(
+      "The email couldn't be sent. Please try again.",
+    );
   });
 });

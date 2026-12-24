@@ -4,7 +4,7 @@ A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Capt
 
 ## Packages
 
-Packages are organized by domain concept, and each package name is a glossary term:
+Packages are organized by domain concept, and each domain package's name is a glossary term. `server`, `db` and `mail` are the infrastructure around them, not domain concepts:
 
 ```
 internal/traveler/   Travelers, Sign Up, Sign In and Sign Out (email+password), tokens, Verify Email

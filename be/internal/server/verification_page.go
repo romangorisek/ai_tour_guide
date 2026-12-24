@@ -11,12 +11,12 @@ import (
 // The Verification Link opens in a browser, not in the app, so it gets a page
 // instead of JSON. English only until the page is translated (#25).
 
-type page struct {
+type htmlPage struct {
 	status      int
 	Title, Text string
 }
 
-var verificationPages = map[traveler.VerifyEmailOutcome]page{
+var verificationPages = map[traveler.VerifyEmailOutcome]htmlPage{
 	traveler.EmailVerified: {http.StatusOK, "Email verified",
 		"Your email is verified. Go back to the AI Tour Guide app to continue."},
 	traveler.VerificationLinkUsed: {http.StatusConflict, "Link already used",
