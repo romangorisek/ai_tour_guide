@@ -10,7 +10,6 @@ import (
 func TestHashPasswordUsesTheEncodedArgon2idFormatWithTheAgreedParameters(t *testing.T) {
 	encoded := traveler.HashPassword("correct horse")
 	parts := strings.Split(encoded, "$")
-	// "", "argon2id", "v=19", "m=…,t=…,p=…", salt, hash
 	if len(parts) != 6 || parts[1] != "argon2id" || parts[2] != "v=19" || parts[3] != "m=65536,t=3,p=1" {
 		t.Fatalf("encoded = %q, want $argon2id$v=19$m=65536,t=3,p=1$salt$hash", encoded)
 	}

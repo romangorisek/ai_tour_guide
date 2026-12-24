@@ -30,7 +30,7 @@ func main() {
 	case 2:
 		cmd = os.Args[1]
 	default:
-		cmd = "" // too many arguments
+		cmd = ""
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
