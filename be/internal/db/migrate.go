@@ -30,7 +30,7 @@ var migrationName = regexp.MustCompile(`^(\d{4})_[a-z0-9_]+\.sql$`)
 
 type migration struct {
 	version int
-	name    string // file name without ".sql", such as "0001_init"
+	name    string
 	file    string
 }
 

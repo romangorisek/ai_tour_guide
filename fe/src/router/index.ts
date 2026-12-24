@@ -3,7 +3,6 @@ import { useTravelerStore } from "@/stores/traveler";
 
 declare module "vue-router" {
   interface RouteMeta {
-    // Pages for Travelers who are not signed in; everything else needs Sign In.
     signedOutOnly?: boolean;
   }
 }
