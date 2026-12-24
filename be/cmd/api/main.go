@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -15,6 +17,7 @@ import (
 	"time"
 
 	"aitourguide/internal/db"
+	"aitourguide/internal/mail"
 	"aitourguide/internal/server"
 	"aitourguide/internal/traveler"
 )
@@ -103,6 +106,10 @@ func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) e
 	if err != nil {
 		return fmt.Errorf("JWT_SECRET: %w", err)
 	}
+	mailer, publicURL, err := mailConfig(logger, dev)
+	if err != nil {
+		return err
+	}
 
 	conn, err := openDB(path)
 	if err != nil {
@@ -129,7 +136,7 @@ func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) e
 	}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           server.NewRouter(logger, traveler.NewService(conn, access, time.Now)),
+		Handler:           server.NewRouter(logger, traveler.NewService(conn, access, mailer, publicURL, time.Now)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -158,4 +165,32 @@ func runServe(ctx context.Context, logger *slog.Logger, path string, dev bool) e
 		return err
 	}
 	return nil
+}
+
+// Outside dev, a missing setting stops the server, so it can't run with
+// Verification Links that go nowhere or point to the wrong address.
+func mailConfig(logger *slog.Logger, dev bool) (mail.Mailer, string, error) {
+	publicURL := strings.TrimSuffix(os.Getenv("PUBLIC_URL"), "/")
+	smtpURL, from := os.Getenv("SMTP_URL"), os.Getenv("MAIL_FROM")
+	if dev {
+		publicURL = cmp.Or(publicURL, "http://localhost:8080")
+		from = cmp.Or(from, "AI Tour Guide <noreply@localhost>")
+	}
+	if u, err := url.Parse(publicURL); err != nil || u.Scheme == "" || u.Host == "" {
+		return nil, "", fmt.Errorf("PUBLIC_URL %q: want the API's public address, such as https://example.com/api", publicURL)
+	}
+	if smtpURL == "" {
+		if !dev {
+			return nil, "", errors.New("SMTP_URL is not set")
+		}
+		return mail.Log{Logger: logger}, publicURL, nil
+	}
+	if from == "" {
+		return nil, "", errors.New("MAIL_FROM is not set")
+	}
+	mailer, err := mail.NewSMTP(smtpURL, from)
+	if err != nil {
+		return nil, "", fmt.Errorf("SMTP_URL: %w", err)
+	}
+	return mailer, publicURL, nil
 }

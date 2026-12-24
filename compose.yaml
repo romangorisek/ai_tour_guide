@@ -6,8 +6,18 @@ services:
       APP_ENV: dev
       # Local only: a fixed secret keeps Travelers signed in across restarts.
       JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-not-for-production}
+      # Emails land in Mailpit's inbox on http://localhost:8025.
+      SMTP_URL: smtp://mailpit:1025
+      PUBLIC_URL: http://localhost:${PORT:-8000}/api
     volumes:
       - data:/app/data
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
 
   fe:
     build: ./fe

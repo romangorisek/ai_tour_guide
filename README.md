@@ -36,7 +36,7 @@ docker compose down       # stop; the sqlite database stays in the `data` volume
 docker compose down -v    # stop and delete the database
 ```
 
-nginx serves the web build and proxies `/api/*` to the Go API, which migrates its database on startup (`APP_ENV=dev`).
+nginx serves the web build and proxies `/api/*` to the Go API, which migrates its database on startup (`APP_ENV=dev`). Emails, such as Verification Links, land in Mailpit's inbox on http://localhost:8025.
 
 ### be
 
@@ -45,7 +45,7 @@ Needs Go 1.26 (an older `go` downloads it automatically).
 ```sh
 cd be
 export JWT_SECRET=$(openssl rand -hex 32)  # required, at least 32 bytes
-go run ./cmd/api          # local dev server on :8080: migrates data/app.db on startup
+go run ./cmd/api          # local dev server on :8080: migrates data/app.db on startup, logs emails instead of sending them
 curl localhost:8080/health
 make check                # gofmt check, go vet, staticcheck, go test
 ```
@@ -57,7 +57,14 @@ api migrate               # backs up to backups/<timestamp>.db next to the datab
 api serve                 # refuses to start while migrations are pending (APP_ENV=dev migrates instead)
 ```
 
-Environment: `JWT_SECRET` (required, at least 32 bytes: signs access tokens), `ADDR` (default `:8080`), `DB_PATH` (default `data/app.db`), `APP_ENV`.
+Environment:
+
+- `JWT_SECRET` (required, at least 32 bytes): signs access tokens.
+- `SMTP_URL` (required): the email provider, as `smtp://user:pass@host:587` (STARTTLS) or `smtps://user:pass@host:465`.
+- `MAIL_FROM` (required): the sender, such as `AI Tour Guide <noreply@example.com>`.
+- `PUBLIC_URL` (required): the API's public address, such as `https://example.com/api`. Verification Links start with it.
+- `ADDR` (default `:8080`), `DB_PATH` (default `data/app.db`).
+- `APP_ENV=dev`: migrates on startup, gives `MAIL_FROM` and `PUBLIC_URL` local defaults, and without `SMTP_URL` only logs emails.
 
 ### fe
 

@@ -37,6 +37,9 @@ func (s *Service) SignIn(ctx context.Context, req SignInRequest) (TokenPair, err
 		return TokenPair{}, ErrInvalidCredentials
 	}
 	tokens, err := s.issueTokens(ctx, s.db, id, randomString())
+	if errors.Is(err, ErrNotFound) {
+		return TokenPair{}, ErrInvalidCredentials
+	}
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("sign in: %w", err)
 	}

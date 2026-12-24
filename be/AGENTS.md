@@ -7,7 +7,8 @@ A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Capt
 Packages are organized by domain concept, and each package name is a glossary term:
 
 ```
-internal/traveler/   Travelers, Sign Up, Sign In and Sign Out (email+password), tokens
+internal/traveler/   Travelers, Sign Up, Sign In and Sign Out (email+password), tokens, Verify Email
+internal/mail/       the Mailer interface, its SMTP sender and the dev sender that only logs
 internal/capture/    Captures and their photo files
 internal/sight/      Sights, matching (ADR-0004), shared Insights
 internal/server/     route wiring, middleware, error mapping, openapi.json test
@@ -51,6 +52,15 @@ Tokens follow ADR-0007. "Token" is not a glossary term: mark it as a commented e
 - Passwords are 1 to 1,024 bytes with no other rules, hashed with argon2id (`golang.org/x/crypto/argon2`, m=64 MiB, t=3, p=1) in the encoded `$argon2id$v=19$m=…,t=…,p=…$salt$hash` format, so the parameters can be raised later.
 - A failed Sign In always returns `invalid-credentials`.
 
+### Verify Email
+
+- Signed-in routes are closed to Unverified Travelers, who get 403 `email-not-verified`. A route opens to them with `allowUnverified` in `server/router.go`: so far `GET /travelers/me` and `POST /verification-links`. Sign Up, Sign In, refresh and Sign Out need no Sign In.
+- The access token carries a `verified` claim, so this check needs no database read either. Tokens are issued with the Traveler's status at that moment: after Verify Email, the app refreshes its tokens to get in.
+- Verification Links are valid 24 hours and single-use, and a new link deletes the Traveler's unused ones. sqlite stores only the SHA-256 hash of the secret, in `verification_links`.
+- Sign Up sends the email before it commits, so a Sign Up whose email can't be sent (503 `email-not-sent`) saves nothing. The SMTP timeout is short (5 seconds) because the transaction stays open while it sends.
+- Sign Up with an Unverified Traveler's email replaces that Traveler. Unverified Travelers older than 7 days are deleted whenever tokens are issued, together with expired refresh tokens.
+- `api serve` needs `SMTP_URL` (`smtp://user:pass@host:587`, or `smtps://` for TLS from the start), `MAIL_FROM` and `PUBLIC_URL` (the API's public address, which links start with). With `APP_ENV=dev`, `MAIL_FROM` and `PUBLIC_URL` have local defaults, and without `SMTP_URL` emails are only logged.
+
 ## Errors and logging
 
 - Domain packages return plain errors. Expected cases are sentinel errors (`sight.ErrNotFound`), and errors are wrapped with context: `fmt.Errorf("match sight %q: %w", slug, err)`.
@@ -59,7 +69,7 @@ Tokens follow ADR-0007. "Token" is not a glossary term: mark it as a commented e
 
 ## Tests
 
-Tests send requests to the whole router through `httptest` and check the response. They live in `internal/server/<domain>_test.go` and use the standard `testing` package. `newAPI` gives each test its own migrated in-memory sqlite database and a clock it can move.
+Tests send requests to the whole router through `httptest` and check the response. They live in `internal/server/<domain>_test.go` and use the standard `testing` package. `newAPI` gives each test its own migrated in-memory sqlite database, a clock it can move and a fake Mailer that records the emails it is given, so a test can open the Verification Link in one.
 
 Each endpoint has:
 
@@ -75,7 +85,7 @@ Agreed exceptions, tested directly:
 
 - **Security-critical functions**, such as access token checks and password hashing (`internal/traveler/access_token_test.go`, `password_test.go`). These tests pin the standard itself (algorithm, expiry, hash parameters), so a rewrite to something insecure fails even when every endpoint still works. Endpoint tests then only check that a missing, invalid or expired token is rejected.
 - **Migrations and backups** (`internal/db`): no endpoint shows a failed migration or a bad backup, and a bug there loses data.
-- **Deleting expired refresh tokens** (`internal/server/traveler_test.go`): the one test that counts table rows. No endpoint shows whether an expired row is gone, and without the cleanup the table grows forever.
+- **Deleting expired refresh tokens and Unverified Travelers** (`internal/server/traveler_test.go`): the tests that count table rows. No endpoint shows whether an expired row is gone, and without the cleanup the tables grow forever.
 - **`openapi_test.go`**: checks that the spec, and so the frontend's types, match the API (ADR-0006). It changes only when the API does.
 
 ## Tooling

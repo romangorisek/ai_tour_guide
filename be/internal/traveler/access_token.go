@@ -27,11 +27,26 @@ func NewAccessTokens(secret []byte) (*AccessTokens, error) {
 	return &AccessTokens{secret: secret}, nil
 }
 
-func (a *AccessTokens) Issue(travelerID int64, now time.Time) string {
-	claims := jwt.RegisteredClaims{
-		Subject:   strconv.FormatInt(travelerID, 10),
-		IssuedAt:  jwt.NewNumericDate(now),
-		ExpiresAt: jwt.NewNumericDate(now.Add(accessTokenTTL)),
+// Verified rides in the token so that routes closed to Unverified Travelers
+// still need no database read.
+type accessClaims struct {
+	jwt.RegisteredClaims
+	Verified bool `json:"verified"`
+}
+
+type SignedIn struct {
+	TravelerID int64
+	Verified   bool
+}
+
+func (a *AccessTokens) Issue(travelerID int64, verified bool, now time.Time) string {
+	claims := accessClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatInt(travelerID, 10),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(accessTokenTTL)),
+		},
+		Verified: verified,
 	}
 	s, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(a.secret)
 	if err != nil {
@@ -42,8 +57,8 @@ func (a *AccessTokens) Issue(travelerID int64, now time.Time) string {
 }
 
 // Checked without a database read (ADR-0007).
-func (a *AccessTokens) Verify(token string, now time.Time) (int64, error) {
-	var claims jwt.RegisteredClaims
+func (a *AccessTokens) Verify(token string, now time.Time) (SignedIn, error) {
+	var claims accessClaims
 	_, err := jwt.ParseWithClaims(token, &claims,
 		func(*jwt.Token) (any, error) { return a.secret, nil },
 		// Pinning the algorithm stops a token from choosing its own, such as "none".
@@ -52,11 +67,11 @@ func (a *AccessTokens) Verify(token string, now time.Time) (int64, error) {
 		jwt.WithTimeFunc(func() time.Time { return now }),
 	)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %w", ErrUnauthorized, err)
+		return SignedIn{}, fmt.Errorf("%w: %w", ErrUnauthorized, err)
 	}
 	id, err := strconv.ParseInt(claims.Subject, 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf("%w: subject %q is not a Traveler ID", ErrUnauthorized, claims.Subject)
+		return SignedIn{}, fmt.Errorf("%w: subject %q is not a Traveler ID", ErrUnauthorized, claims.Subject)
 	}
-	return id, nil
+	return SignedIn{TravelerID: id, Verified: claims.Verified}, nil
 }

@@ -27,7 +27,7 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (TokenPair, e
 	var chainID, expiresAt string
 	err = tx.QueryRowContext(ctx,
 		`SELECT id, traveler_id, chain_id, expires_at FROM refresh_tokens WHERE token_hash = ?`,
-		hashRefreshToken(req.RefreshToken)).Scan(&id, &travelerID, &chainID, &expiresAt)
+		hashSecret(req.RefreshToken)).Scan(&id, &travelerID, &chainID, &expiresAt)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && expiresAt <= now) {
 		return TokenPair{}, ErrInvalidRefreshToken
 	}
@@ -56,6 +56,9 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (TokenPair, e
 	}
 
 	tokens, err := s.issueTokens(ctx, tx, travelerID, chainID)
+	if errors.Is(err, ErrNotFound) {
+		return TokenPair{}, ErrInvalidRefreshToken
+	}
 	if err != nil {
 		return TokenPair{}, fmt.Errorf("refresh: %w", err)
 	}

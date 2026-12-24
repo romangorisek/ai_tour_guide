@@ -17,7 +17,11 @@ export interface TestOptions {
 
 interface Fixtures {
   /** The real Go API on its own fresh database, one per test. */
-  api: { url: string };
+  api: {
+    url: string;
+    /** The Verification Link in the newest email to `email`, read from the API's log. */
+    verificationLink: (email: string) => Promise<string>;
+  };
 }
 
 async function freePort(): Promise<number> {
@@ -40,7 +44,7 @@ async function isHealthy(url: string): Promise<boolean> {
 export const test = base.extend<TestOptions & Fixtures>({
   seed: [null, { option: true }],
 
-  api: async ({ seed }, use, testInfo) => {
+  api: async ({ seed, baseURL }, use, testInfo) => {
     const dir = await mkdtemp(join(tmpdir(), "ai-tour-guide-e2e-"));
     const dbPath = join(dir, "app.db");
     const port = await freePort();
@@ -53,6 +57,9 @@ export const test = base.extend<TestOptions & Fixtures>({
         ADDR: `127.0.0.1:${port}`,
         DB_PATH: dbPath,
         JWT_SECRET: "e2e-only-secret-e2e-only-secret-",
+        // Links go through the app's /api route below, like behind nginx.
+        PUBLIC_URL: `${baseURL}/api`,
+        // No SMTP_URL: emails are only logged, and verificationLink reads them there.
       },
     });
     server.stdout.on("data", (chunk) => (logs += chunk));
@@ -71,7 +78,24 @@ export const test = base.extend<TestOptions & Fixtures>({
         db.exec(await readFile(join(testInfo.project.testDir, seed), "utf8"));
         db.close();
       }
-      await use({ url });
+      const verificationLink = async (email: string): Promise<string> => {
+        const pattern = /https?:\/\/\S+?\/verification-links\/[\w-]+/;
+        let link: string | undefined;
+        await expect
+          .poll(
+            () =>
+              (link = logs
+                .split("\n")
+                .filter((line) => line.includes(`to=${email} `))
+                .map((line) => pattern.exec(line)?.[0])
+                .filter((match) => match !== undefined)
+                .pop()),
+            { message: `an email to ${email}` },
+          )
+          .toBeDefined();
+        return link!;
+      };
+      await use({ url, verificationLink });
     } finally {
       server.kill();
       await exited;

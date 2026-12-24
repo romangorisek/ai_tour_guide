@@ -205,6 +205,8 @@ Text on screen uses plain, everyday words, even where the glossary uses a domain
 | AI Connection | AI account | |
 | Guide Language | Language | |
 | Sign In, Sign Up, Sign Out | Sign In, Sign Up, Sign Out | |
+| Verify Email, Verified | verify your email | The screen that waits for it is "Check your email" |
+| Verification Link | link | |
 
 When a new term gets a glossary entry, its screen word gets a row here.
 
@@ -217,3 +219,4 @@ When a new term gets a glossary entry, its screen word gets a row here.
 | **Section** | `.section` | Groups on a screen, 32px apart | Items within one group |
 | **Card** | `.card` | A white surface that groups related content on the background | Wrapping a single element, or nesting cards in cards |
 | **Alert** | `.alert` `.alert-danger` | A message about the whole form or screen, such as "The email or password is wrong" | An error that belongs to one field. Use `.field-error`. Labeling an Unidentified Insight. Use the `Guess` tag. |
+| **Success alert** | `.alert` `.alert-success`, with `role="status"` | Confirming an action that leaves the screen as it was, such as "Sent. Check your email." | Confirming an action whose result the screen already shows. |

@@ -2,10 +2,12 @@ package traveler
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -26,8 +28,13 @@ var guideLanguagePattern = regexp.MustCompile(`^[a-z]{2,3}$`)
 
 func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
-// Deliberately loose: an email is only really checked by sending to it.
-func validEmail(email string) bool { return email != "" && strings.Contains(email, "@") }
+// Deliberately loose: an email is only really checked by sending to it. Spaces
+// and control characters are refused because the address goes into an email
+// header, where a line break would start a new header.
+func validEmail(email string) bool {
+	return strings.Contains(email, "@") &&
+		!strings.ContainsFunc(email, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) })
+}
 
 func validPassword(password string) bool {
 	return len(password) >= 1 && len(password) <= maxPasswordBytes
@@ -57,6 +64,24 @@ func (s *Service) SignUp(ctx context.Context, req SignUpRequest) (TokenPair, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// An Unverified Traveler may not own the email, so a new Sign Up with it
+	// replaces them; their refresh tokens and Verification Links go with them.
+	var existingID int64
+	var verified bool
+	err = tx.QueryRowContext(ctx,
+		`SELECT id, verified_at IS NOT NULL FROM travelers WHERE email = ?`, email).Scan(&existingID, &verified)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+	case err != nil:
+		return TokenPair{}, fmt.Errorf("sign up: %w", err)
+	case verified:
+		return TokenPair{}, ErrEmailTaken
+	default:
+		if _, err := tx.ExecContext(ctx, `DELETE FROM travelers WHERE id = ?`, existingID); err != nil {
+			return TokenPair{}, fmt.Errorf("sign up: replace unverified traveler %d: %w", existingID, err)
+		}
+	}
+
 	var id int64
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO travelers (email, password_hash, guide_language, created_at) VALUES (?, ?, ?, ?) RETURNING id`,
@@ -70,6 +95,9 @@ func (s *Service) SignUp(ctx context.Context, req SignUpRequest) (TokenPair, err
 	}
 	tokens, err := s.issueTokens(ctx, tx, id, randomString())
 	if err != nil {
+		return TokenPair{}, fmt.Errorf("sign up: %w", err)
+	}
+	if err := s.sendVerificationLink(ctx, tx, id, email); err != nil {
 		return TokenPair{}, fmt.Errorf("sign up: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
