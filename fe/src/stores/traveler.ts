@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { ApiError, request, type Tokens } from "@/api/client";
+import { ApiError, refreshTokens, request, type Tokens } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useGuideLanguageStore } from "./guideLanguage";
 
@@ -124,7 +124,7 @@ export const useTravelerStore = defineStore("traveler", () => {
   async function refreshVerified(): Promise<void> {
     let tokens: Tokens | null;
     try {
-      tokens = await fetchRefreshedTokens();
+      tokens = await refreshTokens();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clear();
@@ -136,7 +136,6 @@ export const useTravelerStore = defineStore("traveler", () => {
       clear();
       return;
     }
-    setTokens(tokens);
     await readTraveler();
   }
 
