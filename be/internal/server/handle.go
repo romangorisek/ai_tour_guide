@@ -64,3 +64,13 @@ func noBody[Resp any](fn func(context.Context) (Resp, error)) http.HandlerFunc {
 		writeJSON(w, http.StatusOK, resp)
 	}
 }
+
+func noBodyNoContent(fn func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := fn(r.Context()); err != nil {
+			writeError(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

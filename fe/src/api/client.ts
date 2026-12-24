@@ -41,7 +41,7 @@ export interface RequestOptions {
 const baseUrl: string = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
 let auth: AuthHooks | null = null;
-let refreshing: Promise<boolean> | null = null;
+let refreshing: Promise<Tokens | null> | null = null;
 
 export function configureAuth(hooks: AuthHooks): void {
   auth = hooks;
@@ -79,25 +79,39 @@ export async function request<T>(
   return (await res.json()) as T;
 }
 
-// Shared so concurrent 401s don't each spend the rotating refresh token.
-function refreshOnce(hooks: AuthHooks): Promise<boolean> {
-  refreshing ??= (async () => {
-    let tokens: Tokens | null = null;
-    try {
-      tokens = await hooks.refresh();
-    } catch {
-      tokens = null;
-    }
-    if (tokens) {
-      hooks.onTokensChanged(tokens);
-    } else {
-      hooks.onSignedOut();
-    }
-    return tokens !== null;
-  })().finally(() => {
-    refreshing = null;
-  });
+// Shared by every caller, 401s and direct ones alike, so they don't each spend
+// the rotating refresh token: the second would sign the Traveler out
+// (ADR-0007). Throws what the refresh threw, such as a network error.
+export function refreshTokens(): Promise<Tokens | null> {
+  const hooks = auth;
+  if (hooks === null) {
+    return Promise.resolve(null);
+  }
+  refreshing ??= hooks
+    .refresh()
+    .then((tokens) => {
+      if (tokens) {
+        hooks.onTokensChanged(tokens);
+      }
+      return tokens;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
   return refreshing;
+}
+
+async function refreshOnce(hooks: AuthHooks): Promise<boolean> {
+  let tokens: Tokens | null = null;
+  try {
+    tokens = await refreshTokens();
+  } catch {
+    tokens = null;
+  }
+  if (tokens === null) {
+    hooks.onSignedOut();
+  }
+  return tokens !== null;
 }
 
 async function send(

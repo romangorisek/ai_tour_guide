@@ -29,22 +29,35 @@ func TestNewAccessTokensRefusesASecretShorterThan32Bytes(t *testing.T) {
 	}
 }
 
-func TestAccessTokenCarriesTheTravelerID(t *testing.T) {
+func TestAccessTokenCarriesTheTravelerIDAndWhetherTheyAreVerified(t *testing.T) {
 	a := newAccessTokens(t)
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 
-	token := a.Issue(42, now)
+	for _, verified := range []bool{true, false} {
+		token := a.Issue(traveler.SignedIn{TravelerID: 42, Verified: verified}, now)
 
-	id, err := a.Verify(token, now.Add(time.Minute))
-	if err != nil || id != 42 {
-		t.Fatalf("verify = %d, %v; want 42", id, err)
+		got, err := a.Verify(token, now.Add(time.Minute))
+		want := traveler.SignedIn{TravelerID: 42, Verified: verified}
+		if err != nil || got != want {
+			t.Fatalf("verify = %+v, %v; want %+v", got, err, want)
+		}
+	}
+}
+
+func TestAccessTokenWithoutAVerifiedClaimIsUnverified(t *testing.T) {
+	a := newAccessTokens(t)
+	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	token := mustSign(t, jwt.MapClaims{"sub": "42", "exp": now.Add(time.Hour).Unix()})
+
+	if got, err := a.Verify(token, now); err != nil || got.Verified {
+		t.Fatalf("verify = %+v, %v; want an Unverified Traveler", got, err)
 	}
 }
 
 func TestAccessTokenIsValidFor15Minutes(t *testing.T) {
 	a := newAccessTokens(t)
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
-	token := a.Issue(42, now)
+	token := a.Issue(traveler.SignedIn{TravelerID: 42, Verified: true}, now)
 
 	if _, err := a.Verify(token, now.Add(15*time.Minute-time.Second)); err != nil {
 		t.Fatalf("just before 15 minutes: %v, want valid", err)
@@ -74,7 +87,7 @@ func TestAccessTokenRejectsForgeries(t *testing.T) {
 	tests := map[string]string{
 		"empty":                 "",
 		"garbage":               "not.a.jwt",
-		"another secret":        other.Issue(42, now),
+		"another secret":        other.Issue(traveler.SignedIn{TravelerID: 42, Verified: true}, now),
 		"alg none":              sign(jwt.SigningMethodNone, jwt.UnsafeAllowNoneSignatureType),
 		"HS512 with the secret": sign(jwt.SigningMethodHS512, testSecret),
 		"no expiry":             mustSign(t, jwt.MapClaims{"sub": "42"}),

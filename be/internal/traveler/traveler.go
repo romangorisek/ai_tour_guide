@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"aitourguide/internal/mail"
 )
 
 var ErrNotFound = errors.New("traveler not found")
@@ -14,26 +16,30 @@ type Traveler struct {
 	ID            int64  `json:"-"`
 	Email         string `json:"email"`
 	GuideLanguage string `json:"guideLanguage"`
+	Verified      bool   `json:"verified"`
 }
 
 type Service struct {
 	db     *sql.DB
 	access *AccessTokens
-	now    func() time.Time
+	mailer mail.Mailer
+	// The API's public address, which Verification Links start with.
+	publicURL string
+	now       func() time.Time
 }
 
-func NewService(conn *sql.DB, access *AccessTokens, now func() time.Time) *Service {
-	return &Service{db: conn, access: access, now: now}
+func NewService(conn *sql.DB, access *AccessTokens, mailer mail.Mailer, publicURL string, now func() time.Time) *Service {
+	return &Service{db: conn, access: access, mailer: mailer, publicURL: publicURL, now: now}
 }
 
-func (s *Service) VerifyAccessToken(accessToken string) (int64, error) {
+func (s *Service) VerifyAccessToken(accessToken string) (SignedIn, error) {
 	return s.access.Verify(accessToken, s.now())
 }
 
 func (s *Service) Get(ctx context.Context, id int64) (Traveler, error) {
 	t := Traveler{ID: id}
 	err := s.db.QueryRowContext(ctx,
-		`SELECT email, guide_language FROM travelers WHERE id = ?`, id).Scan(&t.Email, &t.GuideLanguage)
+		`SELECT email, guide_language, verified_at IS NOT NULL FROM travelers WHERE id = ?`, id).Scan(&t.Email, &t.GuideLanguage, &t.Verified)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Traveler{}, ErrNotFound
 	}

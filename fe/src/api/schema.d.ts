@@ -30,7 +30,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Sign Up: create a Traveler and sign them in on this device */
+    /**
+     * Sign Up: create a Traveler and sign them in on this device
+     * @description Sign Up with the email of an Unverified Traveler replaces that Traveler. The Verification Link is emailed before anything is saved: if it can't be sent, nothing is.
+     */
     post: operations["signUp"];
     delete?: never;
     options?: never;
@@ -45,7 +48,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The signed-in Traveler */
+    /**
+     * The signed-in Traveler
+     * @description Open to Unverified Travelers, so the app can see when a Traveler becomes Verified.
+     */
     get: operations["getMe"];
     put?: never;
     post?: never;
@@ -115,6 +121,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/verification-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Email the signed-in Traveler a new Verification Link
+     * @description Open to Unverified Travelers. The new link makes the earlier ones invalid. A Verified Traveler is sent nothing.
+     */
+    post: operations["sendVerificationLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/verification-links/{secret}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Verify Email: the page a Verification Link opens
+     * @description Opened in a browser from the email, so it answers with a plain English HTML page, not JSON.
+     */
+    get: operations["verifyEmail"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -131,7 +177,7 @@ export interface components {
       detail?: string;
     };
     SignUpRequest: {
-      /** @description Trimmed and lowercased. Must contain an @. */
+      /** @description Trimmed and lowercased. Must contain an @, and no spaces or control characters. */
       email: string;
       /** @description 1 to 1,024 bytes, no other rules. */
       password: string;
@@ -157,6 +203,8 @@ export interface components {
     Traveler: {
       email: string;
       guideLanguage: string;
+      /** @description Whether the Traveler has opened a Verification Link. */
+      verified: boolean;
     };
   };
   responses: never;
@@ -200,7 +248,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Signed Up and Signed In. */
+      /** @description Signed Up and Signed In, Unverified. A Verification Link was emailed. */
       201: {
         headers: {
           [name: string]: unknown;
@@ -218,8 +266,17 @@ export interface operations {
           "application/problem+json": components["schemas"]["Problem"];
         };
       };
-      /** @description `email-taken`: a Traveler with this email exists. */
+      /** @description `email-taken`: a Verified Traveler has this email. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description `email-not-sent`: the Verification Link could not be emailed. Nothing was saved. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -369,6 +426,82 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  sendVerificationLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sent, or the Traveler is already Verified. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `unauthorized`: no valid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description `email-not-sent`: the email could not be sent. The earlier link still works. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  verifyEmail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        secret: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The Traveler is now Verified. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description The link was already used. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description The link expired after 24 hours, was replaced by a newer one, or is unknown. */
+      410: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
         };
       };
     };

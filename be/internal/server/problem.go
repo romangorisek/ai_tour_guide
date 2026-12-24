@@ -36,6 +36,8 @@ var knownErrors = []struct {
 	{traveler.ErrInvalidCredentials, problem{Type: "invalid-credentials", Title: "The email or password is wrong.", Status: http.StatusUnauthorized}},
 	{traveler.ErrInvalidRefreshToken, problem{Type: "invalid-refresh-token", Title: "The refresh token is not valid.", Status: http.StatusUnauthorized}},
 	{traveler.ErrUnauthorized, problem{Type: "unauthorized", Title: "Sign In is needed.", Status: http.StatusUnauthorized}},
+	{traveler.ErrEmailNotVerified, problem{Type: "email-not-verified", Title: "Verify Email is needed.", Status: http.StatusForbidden}},
+	{traveler.ErrEmailNotSent, problem{Type: "email-not-sent", Title: "The email could not be sent.", Status: http.StatusServiceUnavailable}},
 }
 
 func writeProblem(w http.ResponseWriter, p problem) {
@@ -48,6 +50,10 @@ func writeProblem(w http.ResponseWriter, p problem) {
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	for _, k := range knownErrors {
 		if errors.Is(err, k.err) {
+			// A known server-side failure still needs its cause in the logs.
+			if k.problem.Status >= http.StatusInternalServerError {
+				loggerFrom(r.Context()).Error("request failed", "err", err)
+			}
 			writeProblem(w, k.problem)
 			return
 		}

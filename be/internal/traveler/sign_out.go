@@ -14,7 +14,7 @@ type SignOutRequest struct {
 func (s *Service) SignOut(ctx context.Context, req SignOutRequest) error {
 	_, err := s.db.ExecContext(ctx,
 		`DELETE FROM refresh_tokens WHERE chain_id = (SELECT chain_id FROM refresh_tokens WHERE token_hash = ?)`,
-		hashRefreshToken(req.RefreshToken))
+		hashSecret(req.RefreshToken))
 	if err != nil {
 		return fmt.Errorf("sign out: %w", err)
 	}

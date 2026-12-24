@@ -46,6 +46,14 @@ _Avoid_: Log in, login, authenticate
 Ending a **Traveler**'s **Sign In** on the device in use. Other devices stay signed in.
 _Avoid_: Log out, logout
 
+**Verify Email**:
+Proving that a **Traveler** owns the email address they Signed Up with, by opening the **Verification Link** sent to it. A Traveler who has done it is Verified; until then they are Unverified, and the app can't be used.
+_Avoid_: Confirm, validate, activate
+
+**Verification Link**:
+The single-use link emailed to a **Traveler** for **Verify Email**. It is valid for 24 hours, and sending a new one makes the earlier ones invalid.
+_Avoid_: Token, magic link, confirmation link
+
 ### AI
 
 **AI Provider**:

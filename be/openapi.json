@@ -2,7 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AI Tour Guide API",
-    "version": "0.0.1"
+    "version": "0.0.1",
+    "description": "A signed-in route answers an Unverified Traveler with 403 `email-not-verified`, unless it says it is open to them. Whether a Traveler is Verified rides in the access token, so a Traveler who has just opened their Verification Link refreshes their tokens to get in."
   },
   "paths": {
     "/health": {
@@ -39,7 +40,7 @@
         },
         "responses": {
           "201": {
-            "description": "Signed Up and Signed In.",
+            "description": "Signed Up and Signed In, Unverified. A Verification Link was emailed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59,7 +60,17 @@
             }
           },
           "409": {
-            "description": "`email-taken`: a Traveler with this email exists.",
+            "description": "`email-taken`: a Verified Traveler has this email.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`email-not-sent`: the Verification Link could not be emailed. Nothing was saved.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -68,7 +79,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Sign Up with the email of an Unverified Traveler replaces that Traveler. The Verification Link is emailed before anything is saved: if it can't be sent, nothing is."
       }
     },
     "/travelers/me": {
@@ -101,7 +113,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Open to Unverified Travelers, so the app can see when a Traveler becomes Verified."
       }
     },
     "/tokens": {
@@ -233,6 +246,92 @@
           }
         }
       }
+    },
+    "/verification-links": {
+      "post": {
+        "operationId": "sendVerificationLink",
+        "summary": "Email the signed-in Traveler a new Verification Link",
+        "description": "Open to Unverified Travelers. The new link makes the earlier ones invalid. A Verified Traveler is sent nothing.",
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sent, or the Traveler is already Verified."
+          },
+          "401": {
+            "description": "`unauthorized`: no valid access token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`email-not-sent`: the email could not be sent. The earlier link still works.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verification-links/{secret}": {
+      "get": {
+        "operationId": "verifyEmail",
+        "summary": "Verify Email: the page a Verification Link opens",
+        "description": "Opened in a browser from the email, so it answers with a plain English HTML page, not JSON.",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Traveler is now Verified.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The link was already used.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The link expired after 24 hours, was replaced by a newer one, or is unknown.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -282,7 +381,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Trimmed and lowercased. Must contain an @."
+            "description": "Trimmed and lowercased. Must contain an @, and no spaces or control characters."
           },
           "password": {
             "type": "string",
@@ -353,7 +452,8 @@
         "type": "object",
         "required": [
           "email",
-          "guideLanguage"
+          "guideLanguage",
+          "verified"
         ],
         "properties": {
           "email": {
@@ -361,6 +461,10 @@
           },
           "guideLanguage": {
             "type": "string"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether the Traveler has opened a Verification Link."
           }
         }
       }

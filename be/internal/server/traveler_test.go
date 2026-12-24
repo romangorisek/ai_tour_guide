@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,11 +15,20 @@ const (
 	anaSignIn = `{"email":"ana@example.com","password":"secret"}`
 )
 
-func (a *api) signUp() traveler.TokenPair {
+func (a *api) signUpUnverified() traveler.TokenPair {
 	a.t.Helper()
 	rec := a.do("POST", "/travelers", "", anaSignUp)
 	expectStatus(a.t, rec, http.StatusCreated)
 	return decode[traveler.TokenPair](a.t, rec)
+}
+
+// Ana Signs Up and opens her Verification Link. The tokens are the ones Sign Up
+// returned, from before she was Verified.
+func (a *api) signUp() traveler.TokenPair {
+	a.t.Helper()
+	tokens := a.signUpUnverified()
+	expectStatus(a.t, a.do("GET", a.verificationLink("ana@example.com"), "", ""), http.StatusOK)
+	return tokens
 }
 
 func (a *api) signIn() traveler.TokenPair {
@@ -45,12 +55,17 @@ func (a *api) expectRefreshRejected(tokens traveler.TokenPair) {
 	expectProblem(a.t, rec, http.StatusUnauthorized, "invalid-refresh-token")
 }
 
-func (a *api) expectSignedInAsAna(tokens traveler.TokenPair) {
+func (a *api) me(tokens traveler.TokenPair) traveler.Traveler {
 	a.t.Helper()
 	rec := a.do("GET", "/travelers/me", tokens.AccessToken, "")
 	expectStatus(a.t, rec, http.StatusOK)
-	if got, want := rec.Body.String(), "{\"email\":\"ana@example.com\",\"guideLanguage\":\"sl\"}\n"; got != want {
-		a.t.Fatalf("me = %q, want %q", got, want)
+	return decode[traveler.Traveler](a.t, rec)
+}
+
+func (a *api) expectSignedInAsAna(tokens traveler.TokenPair) {
+	a.t.Helper()
+	if me := a.me(tokens); me.Email != "ana@example.com" || me.GuideLanguage != "sl" {
+		a.t.Fatalf("me = %+v, want ana@example.com with Guide Language sl", me)
 	}
 }
 
@@ -81,13 +96,48 @@ func TestSignUpProblems(t *testing.T) {
 		{"empty password", `{"email":"bob@example.com","password":"","guideLanguage":"sl"}`, http.StatusBadRequest, "invalid-password"},
 		{"password over 1024 bytes", `{"email":"bob@example.com","password":"` + strings.Repeat("é", 513) + `","guideLanguage":"sl"}`, http.StatusBadRequest, "invalid-password"},
 		{"invalid Guide Language", `{"email":"bob@example.com","password":"x","guideLanguage":"Slovenian"}`, http.StatusBadRequest, "invalid-guide-language"},
-		{"email taken, in any case", `{"email":"ANA@example.com","password":"x","guideLanguage":"sl"}`, http.StatusConflict, "email-taken"},
+		{"email with a line break", `{"email":"bob@example.com\r\nBcc: eve@example.com","password":"x","guideLanguage":"sl"}`, http.StatusBadRequest, "invalid-email"},
+		{"email of a Verified Traveler, in any case", `{"email":"ANA@example.com","password":"x","guideLanguage":"sl"}`, http.StatusConflict, "email-taken"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			expectProblem(t, a.do("POST", "/travelers", "", tt.body), tt.status, tt.typ)
 		})
 	}
+}
+
+func TestSignUpWithAnUnverifiedTravelersEmailReplacesThatTraveler(t *testing.T) {
+	a := newAPI(t)
+	old := a.signUpUnverified()
+	oldLink := a.verificationLink("ana@example.com")
+
+	rec := a.do("POST", "/travelers", "", `{"email":"ana@example.com","password":"new secret","guideLanguage":"en"}`)
+
+	expectStatus(t, rec, http.StatusCreated)
+	a.expectRefreshRejected(old)
+	expectProblem(t, a.do("GET", "/travelers/me", old.AccessToken, ""), http.StatusUnauthorized, "unauthorized")
+	a.expectPage(oldLink, http.StatusGone, "This link has expired")
+	expectProblem(t, a.do("POST", "/tokens", "", anaSignIn), http.StatusUnauthorized, "invalid-credentials")
+	expectStatus(t, a.do("POST", "/tokens", "", `{"email":"ana@example.com","password":"new secret"}`), http.StatusCreated)
+	a.expectPage(a.verificationLink("ana@example.com"), http.StatusOK, "Your email is verified")
+	if me := a.me(a.refresh(decode[traveler.TokenPair](t, rec))); me.GuideLanguage != "en" || !me.Verified {
+		t.Fatalf("me = %+v, want the new, Verified Traveler", me)
+	}
+}
+
+func TestSignUpThatCantSendTheEmailSavesNothing(t *testing.T) {
+	a := newAPI(t)
+	ana := a.signUpUnverified()
+	a.mailer.fail = errors.New("smtp: connection refused")
+
+	expectProblem(t, a.do("POST", "/travelers", "", `{"email":"ana@example.com","password":"new secret","guideLanguage":"en"}`),
+		http.StatusServiceUnavailable, "email-not-sent")
+	expectProblem(t, a.do("POST", "/travelers", "", `{"email":"bob@example.com","password":"secret","guideLanguage":"en"}`),
+		http.StatusServiceUnavailable, "email-not-sent")
+
+	a.mailer.fail = nil
+	a.expectSignedInAsAna(a.refresh(ana))
+	expectProblem(t, a.do("POST", "/tokens", "", `{"email":"bob@example.com","password":"secret"}`), http.StatusUnauthorized, "invalid-credentials")
 }
 
 // GET /travelers/me
@@ -208,6 +258,30 @@ func TestExpiredRefreshTokensAreDeletedWhenTokensAreIssued(t *testing.T) {
 	if rows != 1 {
 		t.Fatalf("refresh_tokens has %d rows, want only the new Sign In's", rows)
 	}
+}
+
+// Counts rows like the test above, and for the same reason: an Unverified
+// Traveler's data is gone from no endpoint's point of view.
+func TestUnverifiedTravelersAreDeletedAfter7DaysWhenTokensAreIssued(t *testing.T) {
+	a := newAPI(t)
+	a.signUpUnverified()
+	a.now = a.now.Add(time.Hour)
+	bob := `{"email":"bob@example.com","password":"secret","guideLanguage":"sl"}`
+	expectStatus(t, a.do("POST", "/travelers", "", bob), http.StatusCreated)
+	expectStatus(t, a.do("POST", "/travelers", "", `{"email":"cleo@example.com","password":"secret","guideLanguage":"sl"}`), http.StatusCreated)
+	a.expectPage(a.verificationLink("cleo@example.com"), http.StatusOK, "Your email is verified")
+
+	a.now = a.now.Add(7*24*time.Hour - time.Hour)
+	expectStatus(t, a.do("POST", "/tokens", "", `{"email":"bob@example.com","password":"secret"}`), http.StatusCreated)
+
+	var travelers, links int
+	if err := a.db.QueryRow(`SELECT count(*), (SELECT count(*) FROM verification_links) FROM travelers`).Scan(&travelers, &links); err != nil {
+		t.Fatal(err)
+	}
+	if travelers != 2 || links != 2 {
+		t.Fatalf("%d travelers and %d verification links, want Bob and Cleo with one each", travelers, links)
+	}
+	expectProblem(t, a.do("POST", "/tokens", "", anaSignIn), http.StatusUnauthorized, "invalid-credentials")
 }
 
 // DELETE /tokens/current

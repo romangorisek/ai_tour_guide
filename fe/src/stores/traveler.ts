@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { ApiError, request, type Tokens } from "@/api/client";
+import { ApiError, refreshTokens, request, type Tokens } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useGuideLanguageStore } from "./guideLanguage";
 
@@ -20,6 +20,7 @@ export const useTravelerStore = defineStore("traveler", () => {
   // Only in memory, so the access token never outlives the app.
   const accessToken = ref<string | null>(null);
   const email = ref<string | null>(null);
+  const isVerified = ref(false);
   const isSignedIn = computed(() => accessToken.value !== null);
   let restoring: Promise<void> | null = null;
 
@@ -31,7 +32,15 @@ export const useTravelerStore = defineStore("traveler", () => {
   function clear(): void {
     accessToken.value = null;
     email.value = null;
+    isVerified.value = false;
     localStorage.removeItem(refreshTokenKey);
+  }
+
+  async function readTraveler(): Promise<void> {
+    const traveler = await request<Traveler>("/travelers/me");
+    email.value = traveler.email;
+    isVerified.value = traveler.verified;
+    useGuideLanguageStore().setGuideLanguage(traveler.guideLanguage);
   }
 
   // For configureAuth: the client stores the tokens itself through onTokensChanged.
@@ -50,9 +59,7 @@ export const useTravelerStore = defineStore("traveler", () => {
   async function signInWithTokens(tokens: Tokens): Promise<void> {
     setTokens(tokens);
     try {
-      const traveler = await request<Traveler>("/travelers/me");
-      email.value = traveler.email;
-      useGuideLanguageStore().setGuideLanguage(traveler.guideLanguage);
+      await readTraveler();
     } catch (err) {
       // Half signed in would show Home with no Traveler: stay signed out
       // instead. The refresh token just stored has replaced the old one, so
@@ -108,6 +115,30 @@ export const useTravelerStore = defineStore("traveler", () => {
     }
   }
 
+  async function sendVerificationLink(): Promise<void> {
+    await request("/verification-links", { method: "POST" });
+  }
+
+  // The access token says whether the Traveler is Verified, so seeing a
+  // Verify Email done in the browser takes new tokens, not only a reread.
+  async function refreshVerified(): Promise<void> {
+    let tokens: Tokens | null;
+    try {
+      tokens = await refreshTokens();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clear();
+        return;
+      }
+      throw err;
+    }
+    if (tokens === null) {
+      clear();
+      return;
+    }
+    await readTraveler();
+  }
+
   // Runs once at startup, before the router decides where to go.
   function restore(): Promise<void> {
     restoring ??= (async () => {
@@ -129,6 +160,7 @@ export const useTravelerStore = defineStore("traveler", () => {
   return {
     accessToken,
     email,
+    isVerified,
     isSignedIn,
     setTokens,
     clear,
@@ -136,6 +168,8 @@ export const useTravelerStore = defineStore("traveler", () => {
     signUp,
     signIn,
     signOut,
+    sendVerificationLink,
+    refreshVerified,
     restore,
   };
 });

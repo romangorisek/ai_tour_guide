@@ -33,3 +33,8 @@
   color: var(--color-warning);
   background: var(--color-warning-soft);
 }
+
+.alert-success {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}

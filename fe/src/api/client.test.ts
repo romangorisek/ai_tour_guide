@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureAuth, request, type Tokens } from "./client";
+import { configureAuth, refreshTokens, request, type Tokens } from "./client";
 
 function json(
   status: number,
@@ -124,5 +124,22 @@ describe("request on 401", () => {
     expect(hooks.refresh).not.toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledOnce();
     expect(hooks.onSignedOut).toHaveBeenCalledOnce();
+  });
+
+  it("shares the refresh with a caller that asks for one directly", async () => {
+    let finishRefresh!: () => void;
+    hooks.refresh.mockImplementation(
+      () => new Promise((resolve) => (finishRefresh = () => resolve(session))),
+    );
+    fakeApi();
+
+    const viaRequest = request("/a");
+    await vi.waitFor(() => expect(hooks.refresh).toHaveBeenCalled());
+    const direct = refreshTokens();
+    finishRefresh();
+
+    await expect(direct).resolves.toEqual(session);
+    await expect(viaRequest).resolves.toEqual({ status: "ok" });
+    expect(hooks.refresh).toHaveBeenCalledOnce();
   });
 });

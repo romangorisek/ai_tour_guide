@@ -4,6 +4,7 @@ import { useTravelerStore } from "@/stores/traveler";
 declare module "vue-router" {
   interface RouteMeta {
     signedOutOnly?: boolean;
+    unverifiedOnly?: boolean;
   }
 }
 
@@ -28,6 +29,12 @@ const router = createRouter({
       component: () => import("@/views/SignUpView.vue"),
       meta: { signedOutOnly: true },
     },
+    {
+      path: "/verify-email",
+      name: "verify-email",
+      component: () => import("@/views/VerifyEmailView.vue"),
+      meta: { unverifiedOnly: true },
+    },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
 });
@@ -39,6 +46,13 @@ router.beforeEach(async (to) => {
     return { name: "sign-in" };
   }
   if (traveler.isSignedIn && to.meta.signedOutOnly) {
+    return { name: "home" };
+  }
+  // The API refuses an Unverified Traveler almost everything (email-not-verified).
+  if (traveler.isSignedIn && !traveler.isVerified && !to.meta.unverifiedOnly) {
+    return { name: "verify-email" };
+  }
+  if (traveler.isVerified && to.meta.unverifiedOnly) {
     return { name: "home" };
   }
 });

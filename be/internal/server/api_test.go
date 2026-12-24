@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"aitourguide/internal/db"
+	"aitourguide/internal/mail"
 	"aitourguide/internal/traveler"
 )
 
@@ -21,11 +22,29 @@ var testSecret = []byte("0123456789abcdef0123456789abcdef")
 // api is the whole backend on its own migrated in-memory database, with a clock
 // the test controls.
 type api struct {
-	t      *testing.T
-	router http.Handler
-	db     *sql.DB
-	logs   *bytes.Buffer
-	now    time.Time
+	t         *testing.T
+	router    http.Handler
+	travelers *traveler.Service
+	db        *sql.DB
+	logs      *bytes.Buffer
+	now       time.Time
+	mailer    *fakeMailer
+}
+
+const testPublicURL = "https://api.example.com"
+
+// fakeMailer records what it is given, so a test can open the link in an email.
+type fakeMailer struct {
+	sent []mail.Message
+	fail error
+}
+
+func (m *fakeMailer) Send(_ context.Context, msg mail.Message) error {
+	if m.fail != nil {
+		return m.fail
+	}
+	m.sent = append(m.sent, msg)
+	return nil
 }
 
 func newAPI(t *testing.T) *api {
@@ -42,9 +61,9 @@ func newAPI(t *testing.T) *api {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &api{t: t, db: conn, logs: &bytes.Buffer{}, now: time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)}
-	travelers := traveler.NewService(conn, access, func() time.Time { return a.now })
-	a.router = NewRouter(slog.New(slog.NewTextHandler(a.logs, nil)), travelers)
+	a := &api{t: t, db: conn, logs: &bytes.Buffer{}, now: time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC), mailer: &fakeMailer{}}
+	a.travelers = traveler.NewService(conn, access, a.mailer, testPublicURL, func() time.Time { return a.now })
+	a.router = NewRouter(slog.New(slog.NewTextHandler(a.logs, nil)), a.travelers)
 	return a
 }
 

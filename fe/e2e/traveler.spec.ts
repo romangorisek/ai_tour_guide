@@ -23,8 +23,34 @@ async function expectHome(page: Page, email: string): Promise<void> {
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
 }
 
-test("a new Traveler signs up, lands on Home and stays signed in after a reload", async ({
+async function expectCheckYourEmail(page: Page, email: string): Promise<void> {
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
+  await expect(page.getByText(`We sent a link to ${email}.`)).toBeVisible();
+}
+
+// The Verification Link opens in the browser, outside the app.
+async function openVerificationLink(page: Page, link: string): Promise<void> {
+  const browser = await page.context().newPage();
+  await browser.goto(link);
+  await expect(
+    browser.getByRole("heading", { name: "Email verified" }),
+  ).toBeVisible();
+  await browser.close();
+}
+
+// Playwright can't put a page in the background, so this sends the event a
+// page gets when it comes back to the foreground.
+async function returnToTheApp(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+}
+
+test("a new Traveler signs up, verifies their email and lands on Home", async ({
   page,
+  api,
 }) => {
   await page.goto("/");
   await expectSignIn(page);
@@ -32,10 +58,52 @@ test("a new Traveler signs up, lands on Home and stays signed in after a reload"
   await expect(page.getByRole("heading", { name: "Sign Up" })).toBeVisible();
 
   await submit(page, "Sign Up", "bob@example.com", "secret");
+  await expectCheckYourEmail(page, "bob@example.com");
+
+  await page.goto("/#/");
+  await page.reload();
+  await expectCheckYourEmail(page, "bob@example.com");
+
+  await openVerificationLink(
+    page,
+    await api.verificationLink("bob@example.com"),
+  );
+  await returnToTheApp(page);
   await expectHome(page, "bob@example.com");
 
   await page.reload();
   await expectHome(page, "bob@example.com");
+});
+
+test("an Unverified Traveler sends the link again and verifies with the new one", async ({
+  page,
+  api,
+}) => {
+  await page.goto("/#/sign-up");
+  await submit(page, "Sign Up", "bob@example.com", "secret");
+  await expectCheckYourEmail(page, "bob@example.com");
+  const first = await api.verificationLink("bob@example.com");
+
+  await page.getByRole("button", { name: "Send again" }).click();
+  await expect(page.getByRole("status")).toHaveText("Sent. Check your email.");
+
+  const second = await api.verificationLink("bob@example.com");
+  expect(second).not.toBe(first);
+  await openVerificationLink(page, second);
+  await returnToTheApp(page);
+  await expectHome(page, "bob@example.com");
+});
+
+test("an Unverified Traveler can sign out", async ({ page }) => {
+  await page.goto("/#/sign-up");
+  await submit(page, "Sign Up", "bob@example.com", "secret");
+  await expectCheckYourEmail(page, "bob@example.com");
+
+  await page.getByRole("button", { name: "Sign Out" }).click();
+  await expectSignIn(page);
+
+  await submit(page, "Sign In", "bob@example.com", "secret");
+  await expectCheckYourEmail(page, "bob@example.com");
 });
 
 test("a Traveler signs in, then signs out and can't reach Home", async ({
@@ -146,7 +214,7 @@ test.describe("on a Slovenian device", () => {
     await page.goto("/#/sign-up");
     await submit(page, "Sign Up", "bob@example.com", "secret");
     await expect(
-      page.getByText("Prijavljeni kot bob@example.com"),
+      page.getByRole("heading", { name: "Preverite e-pošto" }),
     ).toBeVisible();
   });
 });
@@ -157,6 +225,31 @@ test.describe("on a device in a language without app text", () => {
   test("the app falls back to English", async ({ page }) => {
     await page.goto("/#/sign-up");
     await submit(page, "Sign Up", "bob@example.com", "secret");
-    await expectHome(page, "bob@example.com");
+    await expectCheckYourEmail(page, "bob@example.com");
+  });
+});
+
+test.describe("when the email can't be sent", () => {
+  // Bob signed up but hasn't verified his email.
+  test.use({ seed: "unverified.sql", emailFails: true });
+
+  test("Sign Up shows an error", async ({ page }) => {
+    await page.goto("/#/sign-up");
+    await submit(page, "Sign Up", "cleo@example.com", "secret");
+    await expect(page.getByRole("alert")).toHaveText(
+      "The email couldn't be sent. Please try again.",
+    );
+  });
+
+  test("Send again shows an error", async ({ page }) => {
+    await page.goto("/");
+    await submit(page, "Sign In", "bob@example.com", "password");
+    await expectCheckYourEmail(page, "bob@example.com");
+
+    await page.getByRole("button", { name: "Send again" }).click();
+
+    await expect(page.getByRole("alert")).toHaveText(
+      "The email couldn't be sent. Please try again.",
+    );
   });
 });
