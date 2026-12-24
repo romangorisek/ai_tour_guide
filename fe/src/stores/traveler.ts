@@ -54,8 +54,15 @@ export const useTravelerStore = defineStore("traveler", () => {
       email.value = traveler.email;
       useGuideLanguageStore().setGuideLanguage(traveler.guideLanguage);
     } catch (err) {
-      // Half signed in would show Home with no Traveler: stay signed out instead.
-      clear();
+      // Half signed in would show Home with no Traveler: stay signed out
+      // instead. The refresh token just stored has replaced the old one, so
+      // keep it unless the API rejected it, or the next launch can't sign in.
+      if (err instanceof ApiError && err.status === 401) {
+        clear();
+      } else {
+        accessToken.value = null;
+        email.value = null;
+      }
       throw err;
     }
   }

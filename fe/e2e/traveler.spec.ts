@@ -81,6 +81,23 @@ test("Sign In without a connection shows an error", async ({ page }) => {
   );
 });
 
+test("being offline at startup keeps the Traveler signed in for the next launch", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await submit(page, "Sign In", "ana@example.com", "password");
+  await expectHome(page, "ana@example.com");
+
+  // The refresh at startup succeeds, then the connection drops.
+  await page.route("**/api/travelers/me", (route) => route.abort());
+  await page.reload();
+  await expectSignIn(page);
+
+  await page.unroute("**/api/travelers/me");
+  await page.reload();
+  await expectHome(page, "ana@example.com");
+});
+
 // The API really rejects the replaced tokens, as it does expired ones.
 test("a rejected access token is refreshed without the Traveler noticing", async ({
   page,
