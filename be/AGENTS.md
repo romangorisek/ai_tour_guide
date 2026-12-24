@@ -1,6 +1,6 @@
 # Backend (Go)
 
-A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Captures** (photos go in file storage) and shared **Sights** with their cached **Descriptions**. AI calls happen on the device, not here (ADR-0002).
+A REST API built on plain `net/http` and sqlite. It stores **Travelers**, **Captures** (photos go in file storage) and shared **Sights** with their cached **Insights**. AI calls happen on the device, not here (ADR-0002).
 
 ## Packages
 
@@ -9,7 +9,7 @@ Packages are organized by domain concept, and each package name is a glossary te
 ```
 internal/traveler/   Travelers, Sign Up, Sign In and Sign Out (email+password), tokens
 internal/capture/    Captures and their photo files
-internal/sight/      Sights, matching (ADR-0004), shared Descriptions
+internal/sight/      Sights, matching (ADR-0004), shared Insights
 internal/server/     route wiring, middleware, error mapping, openapi.json test
 internal/db/         sqlite connection, embedded migrations
 ```

@@ -35,7 +35,7 @@ async function submit(email: string, password: string): Promise<void> {
       :error="error"
       @submit="submit"
     />
-    <RouterLink :to="{ name: 'sign-up' }">{{
+    <RouterLink class="button button-text" :to="{ name: 'sign-up' }">{{
       t("signIn.toSignUp")
     }}</RouterLink>
   </main>

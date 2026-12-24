@@ -18,7 +18,7 @@ const password = ref("");
 <template>
   <form class="stack" @submit.prevent="emit('submit', email, password)">
     <label class="field">
-      <span>{{ t("form.email") }}</span>
+      <span class="field-label">{{ t("form.email") }}</span>
       <input
         v-model="email"
         type="email"
@@ -28,7 +28,7 @@ const password = ref("");
       />
     </label>
     <label class="field">
-      <span>{{ t("form.password") }}</span>
+      <span class="field-label">{{ t("form.password") }}</span>
       <input
         v-model="password"
         type="password"

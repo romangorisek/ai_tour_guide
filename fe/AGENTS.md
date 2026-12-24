@@ -41,11 +41,13 @@ How the layers call each other:
 
 ## i18n
 
-- The **Guide Language** sets the app's own text as well as Descriptions and Read Aloud.
+- The **Guide Language** sets the app's own text as well as Insights and Read Aloud.
 - App text comes from hand-written JSON files in `i18n/`, falling back to English for any language without a file.
+- i18n keys use glossary terms; the English values use the plain screen words listed under Wording in `docs/design-system.md`.
 
 ## Styling
 
+- `docs/design-system.md` records the type, colour, spacing, components and layout patterns, and when not to use each. Read it before styling anything.
 - Styling is hand-written CSS with no framework.
 - Global files live in `src/styles/`, and `app.css` only `@import`s them in this order: `variables.css`, `reset.css`, `typography.css`, `layout.css`, `buttons.css`, `forms.css`, `feedback.css`, `utilities.css`.
 - Each file styles one family of elements. Add a new file for a new family.

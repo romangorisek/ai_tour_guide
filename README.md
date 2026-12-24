@@ -1,6 +1,6 @@
 # AI TOUR GUIDE APPLICATION
 
-A Traveler points the camera at a Sight (a Landmark, Natural Site or Artwork). The app identifies it and shows a short Description, a Detailed one when enough is known, and can read it aloud in the Traveler's chosen language. At launch, Travelers connect their own AI Provider key (Anthropic, Google or OpenAI).
+A Traveler points the camera at a Sight (a Landmark, Natural Site or Artwork). The app identifies it and shows a short Insight, a Detailed one when enough is known, and can read it aloud in the Traveler's chosen language. At launch, Travelers connect their own AI Provider key (Anthropic, Google or OpenAI).
 
 - Domain language: [GLOSSARY.md](GLOSSARY.md)
 - Decisions and why: [docs/adr/](docs/adr/)
